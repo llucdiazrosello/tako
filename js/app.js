@@ -1,6 +1,6 @@
 // Operación Tako — app principal
 import { api, getToken, setToken } from './api.js';
-import { APP_NAME, DISFRACES, disfraz, JUGADORES, jugador, TUTORIAL, PUNTOS_LABEL, CARTA_CAMPOS, ESPERA } from './content.js';
+import { APP_NAME, DISFRACES, disfraz, JUGADORES, jugador, TUTORIAL, PUNTOS_LABEL, CARTA_CAMPOS, ESPERA, HOST, HOST_SAYS } from './content.js';
 import { startRecording, stopRecording, isRecording, disguiseVoice, playAudio, stopAudio, compressPhoto,
          subscribePush, isIOS, isStandalone, pushSupported } from './media.js';
 
@@ -53,11 +53,27 @@ function art(id, cls = '') {
     ? `<div class="art ${cls}" style="--bg:${d.bg}"><img src="${esc(d.img)}" alt="${esc(d.name)}"></div>`
     : `<div class="art ${cls}" style="--bg:${d.bg}" aria-label="${esc(d.name)}"><span>${d.e}</span></div>`;
 }
+function host(cls = '') {
+  return HOST.img
+    ? `<div class="host ${cls}"><img src="${esc(HOST.img)}" alt="${esc(HOST.name)}"></div>`
+    : `<div class="host ${cls}"><span>🌮</span></div>`;
+}
+// Bocadillo del Tako de Oro
+function hostSays(text) {
+  return `<div class="says">${host('sm')}<p><b>${esc(HOST.name)}:</b> ${text}</p></div>`;
+}
+const pickLine = list => list[Math.floor(Date.now() / 36e5) % list.length]; // cambia cada hora
+
 function face(name, cls = '') {
   const j = jugador(name);
-  return j.img
-    ? `<div class="face ${cls}"><img src="${esc(j.img)}" alt="${esc(name)}"></div>`
+  return j.cara
+    ? `<div class="face ${cls}"><img src="${esc(j.cara)}" alt="${esc(name)}" loading="lazy"></div>`
     : `<div class="face ${cls}"><span>${esc((name || '?').slice(0, 2).toUpperCase())}</span></div>`;
+}
+// Muñeco de cuerpo entero (revelaciones)
+function figure(name, cls = '') {
+  const j = jugador(name);
+  return j.img ? `<div class="figure ${cls}"><img src="${esc(j.img)}" alt="${esc(name)}"></div>` : face(name, 'lg ' + cls);
 }
 
 // ───────── Carga de datos ─────────
@@ -98,9 +114,9 @@ function render() {
 function welcome() {
   return `<section class="hero">
     <div class="papel"></div>
-    <div class="logo">🌮</div>
+    ${host('xl bob')}
     <h1>${APP_NAME}</h1>
-    <p class="lead">El amigo invisible del Tako. Doce disfraces, doce espías y una comida el <b>27 de diciembre</b>.</p>
+    <p class="lead">Soy <b>el Tako de Oro</b> y este año el amigo invisible lo organizo yo. Doce disfraces, doce espías y una comida el <b>27 de diciembre</b>.</p>
     <button class="btn big" data-act="go-login">Entrar</button>
     <button class="btn ghost" data-act="tutorial">¿Cómo se juega?</button>
     ${installHint()}
@@ -210,6 +226,9 @@ function hoy() {
   const pend = pendingRounds();
   const waiting = (S.pub?.names || []).filter(n => !n.ready);
   let html = '';
+
+  const mood = final ? 'final' : waiting.length ? 'waiting' : !S.st.rounds.length ? 'before' : pend.length ? 'pending' : reveal ? 'revealed' : 'done';
+  html += hostSays(esc(pickLine(HOST_SAYS[mood])));
 
   if (final) html += `<div class="card glow" data-tab="final"><h3>🎭 La gran revelación está abierta</h3><p>Toca para ver quién era cada disfraz.</p></div>`;
 
@@ -359,7 +378,7 @@ function detective() {
   let html = '';
   if (reveal) {
     html += `<div class="card reveal">${art(me.target)}<p>Detrás ${esc(del(me.target))} se esconde…</p>
-      ${face(reveal.name, 'lg')}<h2>${esc(reveal.name)}</h2>
+      ${figure(reveal.name)}<h2>${esc(reveal.name)}</h2>
       ${reveal.by_guess ? `<p class="tag ok">¡Lo descubriste tú! +${me.guesses.find(g => g.correct)?.points || 0} puntos</p>` : '<p class="small muted">Revelado automáticamente. Más suerte el año que viene, Sherlock.</p>'}
       ${wishView(reveal.wish, reveal.name)}
       <p class="small muted">Shhh. Que no se entere de que lo sabes hasta la comida.</p></div>`;
@@ -414,9 +433,10 @@ function finalTab() {
   if (i === all.length) return awards(all);
   const p = all[i];
   return `<div class="card reveal stage">
+    ${i === 0 && !S.revealOpen ? hostSays('Ha llegado el momento. Uno a uno, voy a levantar las máscaras.') : ''}
     <p class="eyebrow">${i + 1} de ${all.length}</p>${art(p.disguise, 'lg')}<h2>${esc(disfraz(p.disguise).name)}</h2>
     ${S.revealOpen
-      ? `<p>era…</p>${face(p.name, 'xl pop')}<h1 class="pop">${esc(p.name)}</h1>
+      ? `<p>era…</p>${figure(p.name, 'big pop')}<h1 class="pop">${esc(p.name)}</h1>
          <p class="small">y le regalaba a <b>${esc(disfraz(p.target).name)}</b>, que era <b>${esc(p.target_name || '¿nadie?')}</b></p>
          <p class="small muted">${p.guessed ? `🕵️ Lo adivinó (${p.points} puntos)` : '🙈 No lo adivinó'}${p.wrong ? ` · ${p.wrong} acusaciones fallidas` : ''}</p>
          <button class="btn wide" data-act="rev-next">${i + 1 < all.length ? 'Siguiente disfraz →' : 'Ver los premios 🏆'}</button>`
@@ -435,7 +455,7 @@ function awards(all) {
   const talk = by(p => answers[p.disguise] || 0);
   const rank = [...all].sort((a, b) => b.points - a.points);
   const prize = (e, t, p, why) => `<div class="prize"><span>${e}</span><div><b>${t}</b><p>${face(p.name, 'xs')} ${esc(p.name)} <small>${esc(why)}</small></p></div></div>`;
-  return `<div class="card"><h2>🏆 Premios Tako 2026</h2>
+  return `${hostSays('Y ahora, mis premios. Los ha decidido el Tako de Oro y no se aceptan reclamaciones.')}<div class="card"><h2>🏆 Premios Tako 2026</h2>
     ${best.points > 0 ? prize('🕵️', 'Sherlock del Tako', best, `${best.points} puntos`) : ''}
     ${worst.wrong > 0 ? prize('🤡', 'Detective de pacotilla', worst, `${worst.wrong} acusaciones fallidas`) : ''}
     ${prize('👻', 'Premio Luis al más desaparecido', ghost, `${answers[ghost.disguise] || 0} rondas contestadas`)}
@@ -453,7 +473,7 @@ function renderModal() {
   let inner = '';
   if (m.kind === 'tutorial') {
     const t = TUTORIAL[m.step];
-    inner = `<div class="tut"><div class="logo">${t.e}</div><h2>${esc(t.title)}</h2><p>${esc(t.text)}</p>
+    inner = `<div class="tut">${t.host ? host('lg bob') : `<div class="logo">${t.e}</div>`}<h2>${esc(t.title)}</h2><p>${esc(t.text)}</p>
       <div class="dots">${TUTORIAL.map((_, k) => `<i class="${k === m.step ? 'on' : ''}"></i>`).join('')}</div>
       <div class="row">${m.step > 0 ? '<button class="btn ghost" data-act="tut-prev">←</button>' : ''}
       ${m.step < TUTORIAL.length - 1 ? '<button class="btn" data-act="tut-next">Siguiente</button>' : '<button class="btn" data-act="close">¡A jugar!</button>'}</div></div>`;
@@ -470,7 +490,7 @@ function renderModal() {
       <div class="row"><button class="btn ghost" data-act="close">Mejor no</button><button class="btn" data-act="do-guess" data-name="${esc(m.name)}" ${S.busy ? 'disabled' : ''}>¡Es él!</button></div></div>`;
   } else if (m.kind === 'guess-result') {
     inner = m.correct
-      ? `<div class="center"><div class="logo">🎯</div><h2>¡BINGO!</h2>${face(m.name, 'lg')}<p>Era <b>${esc(m.name)}</b>. +${m.points} puntos.</p><p class="small muted">Ahora calladito hasta la comida.</p><button class="btn" data-act="close">Hecho</button></div>`
+      ? `<div class="center"><div class="logo">🎯</div><h2>¡BINGO!</h2>${figure(m.name)}<p>Era <b>${esc(m.name)}</b>. +${m.points} puntos.</p><p class="small muted">Ahora calladito hasta la comida.</p><button class="btn" data-act="close">Hecho</button></div>`
       : `<div class="center"><div class="logo">❌</div><h2>Nope</h2><p>No es <b>${esc(m.name)}</b>. Mañana tienes otra oportunidad.</p><button class="btn" data-act="close">Vale…</button></div>`;
   }
   $modal.innerHTML = `<div class="sheet"><button class="x" data-act="close" aria-label="Cerrar">✕</button>${inner}</div>`;

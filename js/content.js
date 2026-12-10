@@ -16,7 +16,7 @@ export const DISFRACES = [
   { id: 'cowboy', name: 'El Cowboy del Karaoke', e: '🤠', bg: '#bc6c25', line: 'Ningún micro ha sobrevivido a su versión de «Despacito».' },
   { id: 'vikingo', name: 'El Vikingo de Gimnasio', e: '🪓', bg: '#e9c46a', line: 'Día de pierna. Día de pierna. Día de pierna.' },
   { id: 'mago', name: 'El Mago de Feria', e: '🪄', bg: '#9d4edd', line: 'Su mejor truco: desaparecer cuando toca pagar.' },
-].map(d => ({ img: null, ...d }));
+].map(d => ({ img: `img/disfraces/${d.id}.webp`, ...d }));
 
 export const disfraz = id => DISFRACES.find(d => d.id === id) || { id, name: id, e: '❓', bg: '#555', line: '' };
 
@@ -34,18 +34,31 @@ export const JUGADORES = [
   { name: 'Cabús', slug: 'cabus', apodo: 'Chef de la comarca' },
   { name: 'Regue', slug: 'regue', apodo: 'Rumbo a Roma' },
   { name: 'Ton', slug: 'ton', apodo: 'Mister Ribes' },
-].map(j => ({ img: null, ...j }));
+].map(j => ({ img: `img/munecos/${j.slug}.webp`, cara: `img/munecos/${j.slug}-cara.webp`, ...j }));
 
 export const jugador = name => JUGADORES.find(j => j.name === name) || { name, slug: '', apodo: '' };
 
+// El presentador. img: se usa si existe; si no, un taco con brillo dorado.
+export const HOST = { name: 'El Tako de Oro', img: 'img/tako-oro.webp' };
+
 export const TUTORIAL = [
-  { e: '🌮', title: 'Bienvenido a la Operación Tako', text: 'Este año el amigo invisible va de espías. Nadie sabe quién es quién hasta la comida del 27.' },
-  { e: '🎭', title: 'Elige tu disfraz', text: 'Escoges uno de los 12 personajes. Durante todo el juego serás ese personaje y nadie sabrá que eres tú. Ni a tu madre se lo digas.' },
+  { host: true, title: 'Soy el Tako de Oro', text: 'El taco más brillante del grupo. Este año el amigo invisible lo organizo yo, y va de espías: nadie sabe quién es quién hasta la comida del 27.' },
+  { e: '🎭', title: 'Elige tu disfraz', text: 'Escoges uno de mis 12 personajes. Durante todo el juego serás ese personaje y nadie sabrá que eres tú. Ni a tu madre se lo digas.' },
   { e: '🎁', title: 'Elige a quién regalas', text: 'Después escoges otro personaje. A quien se esconda detrás le haces el regalo. Problema: no tienes ni idea de quién es.' },
-  { e: '🕵️', title: 'Investiga', text: 'Cada noche a las 21:00 llega una ronda de pistas: audios con la voz distorsionada, fotos, preguntas… Además, puedes escribir a tu personaje por un chat anónimo.' },
-  { e: '🎯', title: 'Acusa', text: 'Una acusación al día. Cuanto antes aciertes, más puntos. El 20/12 quien no lo haya adivinado lo verá igualmente, para tener tiempo de comprar el regalo.' },
-  { e: '🎉', title: 'La gran revelación', text: 'El 27/12, en la comida, se levantan todas las máscaras. Trae el regalo. Y no, calcetines no.' },
+  { e: '🕵️', title: 'Investiga', text: 'Cada noche a las 21:00 os suelto una ronda de pistas: audios con la voz distorsionada, fotos, preguntas trampa… Y puedes escribir a tu personaje por un chat anónimo.' },
+  { e: '🎯', title: 'Acusa', text: 'Una acusación al día. Cuanto antes aciertes, más puntos. El 20/12 os lo digo yo a los que no lo hayáis adivinado, para que os dé tiempo a comprar el regalo.' },
+  { host: true, title: 'La gran revelación', text: 'El 27/12, en la comida, levanto todas las máscaras. Trae el regalo. Y no, calcetines no, que te estoy vigilando.' },
 ];
+
+// Frases del Tako de Oro en la pantalla «Hoy», según el momento del juego
+export const HOST_SAYS = {
+  waiting: ['Todavía falta gente por entrar. Si no aparecen, los busco yo.', 'Aún hay sillas vacías en mi taquería. Sospecho de Luis.'],
+  before: ['Calentando las tortillas. La primera ronda de pistas llega pronto.', 'Mirad bien los disfraces. Alguno ya se está delatando solo.'],
+  pending: ['Tienes una ronda sin contestar. No me hagas ir a buscarte.', 'Contesta, que el resto ya está cotilleando las respuestas.'],
+  done: ['Todo contestado. Ahora a investigar, que el regalo no se compra solo.', 'Mira la ficha de tu personaje. Las pistas están ahí, figura.', '¿Has probado a escribirle por el chat? Los nervios delatan.'],
+  revealed: ['Ya sabes a quién regalas. Ni una palabra hasta la comida.', 'Ahora te toca comprar algo decente. Te estoy vigilando.'],
+  final: ['Ha llegado el día. Que caigan las máscaras.'],
+};
 
 export const PUNTOS_LABEL = ['', 'Lo odio', 'Puaj', 'Meh', 'Bueno…', 'Normal', 'Me mola', 'Bastante', 'Mucho', 'Muchísimo', 'MI VIDA'];
 
