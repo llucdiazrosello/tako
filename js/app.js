@@ -81,6 +81,7 @@ async function load({ quiet = false } = {}) {
   try {
     const [pub, st] = await Promise.all([api.pub(), getToken() ? api.state() : Promise.resolve(null)]);
     S.pub = pub; S.st = st;
+    if (st && !st.me.disguise) S.pickInfo = await api.pickInfo();
     if (st) {
       if (!st.me.disguise) { if (!['pickOwn', 'pickTarget'].includes(S.view)) S.view = 'pickOwn'; }
       else if (['welcome', 'login', 'pickOwn', 'pickTarget'].includes(S.view)) S.view = 'main';
@@ -151,8 +152,8 @@ function login() {
 }
 
 function blockedTargets(own) {
-  const takenD = new Set(S.pub?.taken_disguises || []);
-  const takenT = new Set(S.pub?.taken_targets || []);
+  const takenD = new Set(S.pickInfo?.taken_disguises || []);
+  const takenT = new Set(S.pickInfo?.taken_targets || []);
   const all = DISFRACES.map(d => d.id);
   const U = all.filter(id => !takenD.has(id) && id !== own);
   return id => {
@@ -162,7 +163,7 @@ function blockedTargets(own) {
 }
 
 function pickOwn() {
-  const taken = new Set(S.pub?.taken_disguises || []);
+  const taken = new Set(S.pickInfo?.taken_disguises || []);
   return `<section class="screen">
     <p class="step">Paso 1 de 2</p>
     <h2>Elige tu disfraz</h2>
@@ -177,7 +178,7 @@ function pickOwn() {
 }
 
 function pickTarget() {
-  const taken = new Set(S.pub?.taken_targets || []);
+  const taken = new Set(S.pickInfo?.taken_targets || []);
   const blocked = blockedTargets(S.pick.own);
   return `<section class="screen">
     <p class="step">Paso 2 de 2</p>
@@ -236,7 +237,7 @@ function hoy() {
     <div>${art(me.disguise)}<small>Tú eres</small><b>${esc(disfraz(me.disguise).name)}</b></div>
     <div class="arrow">🎁→</div>
     <div>${art(me.target)}<small>Regalas a</small><b>${esc(disfraz(me.target).name)}</b>
-      ${reveal ? `<span class="tag ok">Es ${esc(reveal.name)}</span>` : me.target_owned ? '<span class="tag">¿Quién será?</span>' : '<span class="tag gray">Aún sin dueño</span>'}</div>
+      ${reveal ? `<span class="tag ok">Es ${esc(reveal.name)}</span>` : '<span class="tag">¿Quién será?</span>'}</div>
   </div>`;
 
   if (pend.length) html += roundCard(pend[0], pend.length);
@@ -313,8 +314,8 @@ function answerHTML(r, a, { withArt = true } = {}) {
 }
 
 function muro() {
-  const { rounds, owned, me } = S.st;
-  const strip = `<div class="strip">${DISFRACES.filter(d => owned.includes(d.id)).map(d => `<button class="mini" data-act="ficha" data-id="${d.id}">
+  const { rounds, me } = S.st;
+  const strip = `<div class="strip">${DISFRACES.map(d => `<button class="mini" data-act="ficha" data-id="${d.id}">
     ${art(d.id, 'sm')}${d.id === me.target ? '<i>🎁</i>' : d.id === me.disguise ? '<i>tú</i>' : ''}</button>`).join('')}</div>
     <p class="small muted center">Toca un disfraz para ver su ficha con todas sus pistas. 🎁 = tu personaje.</p>`;
   if (!rounds.length) return strip + `<div class="card center"><p>Todavía no hay pistas. La primera ronda llega el <b>${esc(fmtWhen(S.st.next_round?.opens_at || '2026-12-11T20:00:00Z'))}</b>.</p></div>`;
@@ -356,7 +357,7 @@ function chat() {
   const side = S.chatSide;
   const list = side === 'out' ? chat_out : chat_in;
   const other = side === 'out' ? `${art(me.target, 'xs')} ${esc(disfraz(me.target).name)}` : '🎁 Tu Amigo Invisible';
-  const canWrite = !final && (side === 'out' || me.has_gifter);
+  const canWrite = !final && (side === 'out' || chat_in.some(m => !m.mine));
   return `<div class="seg">
       <button class="${side === 'out' ? 'on' : ''}" data-act="chat-side" data-side="out">🎁 A quien regalo</button>
       <button class="${side === 'in' ? 'on' : ''}" data-act="chat-side" data-side="in">🎭 Quien me regala</button>
@@ -367,7 +368,7 @@ function chat() {
         ? 'Pregúntale lo que quieras. No sabe quién eres tú. Cuidado con cómo escribes, que te delatas.'
         : 'Quien te regala te puede escribir aquí. Tú tampoco sabes quién es. Puedes despistar, pero no mentir sobre lo que te gusta (o te regalarán un llavero).'}</p>
       <div class="thread">${list.length ? list.map(m => `<div class="msg ${m.mine ? 'me' : ''}"><p>${esc(m.body)}</p><small>${esc(fmtDay(m.at))} ${esc(fmtTime(m.at))}</small></div>`).join('')
-        : `<p class="muted center small">${side === 'in' && !me.has_gifter ? 'Todavía nadie te ha elegido como personaje.' : 'Sin mensajes. Rompe el hielo.'}</p>`}</div>
+        : `<p class="muted center small">${side === 'in' ? 'Cuando quien te regala te escriba, aparecerá aquí y podrás contestarle.' : 'Sin mensajes. Rompe el hielo.'}</p>`}</div>
       ${canWrite ? `<form class="send" data-form="chat"><input name="t" maxlength="500" autocomplete="off" placeholder="Escribe…" required><button class="btn">➤</button></form>` : ''}
     </div>`;
 }
@@ -382,8 +383,9 @@ function detective() {
       ${reveal.by_guess ? `<p class="tag ok">¡Lo descubriste tú! +${me.guesses.find(g => g.correct)?.points || 0} puntos</p>` : '<p class="small muted">Revelado automáticamente. Más suerte el año que viene, Sherlock.</p>'}
       ${wishView(reveal.wish, reveal.name)}
       <p class="small muted">Shhh. Que no se entere de que lo sabes hasta la comida.</p></div>`;
-  } else if (!me.target_owned) {
-    html += `<div class="card center">${art(me.target)}<p>Tu personaje todavía no tiene dueño: alguien que aún no ha entrado lo escogerá. Cuando lo haga, podrás acusar.</p></div>`;
+  } else if (!S.st.all_ready) {
+    const left = (S.pub?.names || []).filter(n => !n.ready).length;
+    html += `<div class="card center">${art(me.target)}<p>Las acusaciones se abren cuando los 12 tengáis disfraz.${left ? ` Faltan <b>${left}</b>.` : ''}</p><p class="small muted">Mientras tanto, investiga en Pistas y por el chat.</p></div>`;
   } else {
     const wrong = new Set(me.guesses.filter(g => !g.correct).map(g => g.guessed));
     const pts = 10 * Math.max(1, Math.ceil((new Date(cfg.reveal_at) - Date.now()) / 864e5));

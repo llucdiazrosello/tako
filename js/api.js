@@ -26,6 +26,7 @@ const withToken = (fn, args = {}) => rpc(fn, { p_token: getToken(), ...args });
 
 export const api = {
   pub: () => rpc('tk_public'),
+  pickInfo: () => withToken('tk_pick_info'),
   join: (name, pin) => rpc('tk_join', { p_name: name, p_pin: pin }),
   choose: (disguise, target) => withToken('tk_choose', { p_disguise: disguise, p_target: target }),
   state: () => withToken('tk_state'),
