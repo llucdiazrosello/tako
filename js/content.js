@@ -23,7 +23,7 @@ export const disfraz = id => DISFRACES.find(d => d.id === id) || { id, name: id,
 // Jugadores (los nombres deben coincidir con tk_names). img: muñeco real (img/munecos/<slug>.png), para la revelación.
 export const JUGADORES = [
   { name: 'Lluc', slug: 'lluc', apodo: 'El Planes' },
-  { name: 'Bonfi', slug: 'bonfi', apodo: 'Cuato postes' },
+  { name: 'Bonfi', slug: 'bonfi', apodo: 'Cuatgo' },
   { name: 'Mese', slug: 'mese', apodo: 'CEO de Demalia' },
   { name: 'Joaquín', slug: 'joaquin', apodo: 'Dios del teletrabajo' },
   { name: 'Gonza', slug: 'gonza', apodo: 'Creatividad y estrés' },
