@@ -34,7 +34,7 @@ export const JUGADORES = [
   { name: 'Cabús', slug: 'cabus', apodo: 'Chef de la comarca' },
   { name: 'Regue', slug: 'regue', apodo: 'Rumbo a Roma' },
   { name: 'Ton', slug: 'ton', apodo: 'Mister Ribes' },
-].map(j => ({ img: `img/munecos/${j.slug}.webp`, cara: `img/munecos/${j.slug}-cara.webp`, ...j }));
+].map(j => ({ img: `img/munecos/${j.slug}.webp`, ...j }));
 
 export const jugador = name => JUGADORES.find(j => j.name === name) || { name, slug: '', apodo: '' };
 

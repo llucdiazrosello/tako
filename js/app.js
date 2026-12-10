@@ -66,8 +66,8 @@ const pickLine = list => list[Math.floor(Date.now() / 36e5) % list.length]; // c
 
 function face(name, cls = '') {
   const j = jugador(name);
-  return j.cara
-    ? `<div class="face ${cls}"><img src="${esc(j.cara)}" alt="${esc(name)}" loading="lazy"></div>`
+  return j.img
+    ? `<div class="face ${cls}"><img src="${esc(j.img)}" alt="${esc(name)}" loading="lazy"></div>`
     : `<div class="face ${cls}"><span>${esc((name || '?').slice(0, 2).toUpperCase())}</span></div>`;
 }
 // Muñeco de cuerpo entero (revelaciones)

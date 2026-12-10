@@ -1,9 +1,9 @@
 /* Operación Tako — taquería de noche: neón, papel picado y salsa */
 :root {
-  --bg: #160c22;
-  --bg2: #22132f;
-  --card: #2a1840;
-  --line: #3d2858;
+  --bg: #08040d;
+  --bg2: #140b1d;
+  --card: #1a1026;
+  --line: #2e1f42;
   --text: #fff4e6;
   --muted: #b9a6cf;
   --salsa: #ff5a36;
@@ -22,8 +22,8 @@ body {
   font: 16px/1.45 'Outfit', system-ui, sans-serif;
   min-height: 100dvh;
   background:
-    radial-gradient(800px 400px at 110% -10%, rgba(255, 79, 163, .18), transparent 60%),
-    radial-gradient(700px 500px at -20% 110%, rgba(184, 243, 74, .10), transparent 60%),
+    radial-gradient(800px 400px at 110% -10%, rgba(255, 79, 163, .09), transparent 60%),
+    radial-gradient(700px 500px at -20% 110%, rgba(184, 243, 74, .05), transparent 60%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -107,11 +107,11 @@ b { font-weight: 800; }
 .art.xs { width: 34px; border-radius: 10px; } .art.xs span { font-size: 19px; }
 .art.sm { width: 52px; border-radius: 14px; } .art.sm span { font-size: 28px; }
 .art.lg { width: 150px; border-radius: 32px; margin: 0 auto; } .art.lg span { font-size: 86px; }
-.face { width: 64px; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(135deg, var(--rosa), var(--salsa)); display: grid; place-items: center; overflow: hidden; flex: none; margin: 0 auto; border: 3px solid var(--maiz); }
+.face { width: 64px; aspect-ratio: 1; border-radius: 18px; background: radial-gradient(circle at 50% 35%, rgba(255, 201, 60, .22), transparent 70%), var(--bg2); display: grid; place-items: center; overflow: hidden; flex: none; margin: 0 auto; border: 2px solid var(--line); }
 .face span { font: 1.2rem 'Bungee', sans-serif; color: #fff; }
-.face img { width: 100%; height: 100%; object-fit: cover; }
-.face.xs { width: 26px; border-width: 1px; display: inline-grid; vertical-align: middle; margin: 0 4px 0 0; } .face.xs span { font-size: .6rem; }
-.face.sm { width: 44px; border-width: 2px; } .face.sm span { font-size: .85rem; }
+.face img { width: 100%; height: 100%; object-fit: contain; padding: 4%; }
+.face.xs { width: 34px; border-width: 1px; border-radius: 9px; display: inline-grid; vertical-align: middle; margin: 0 4px 0 0; } .face.xs span { font-size: .6rem; }
+.face.sm { width: 58px; border-width: 1px; border-radius: 14px; } .face.sm span { font-size: .85rem; }
 .face.lg { width: 130px; } .face.lg span { font-size: 2.4rem; }
 .face.xl { width: 200px; border-width: 5px; } .face.xl span { font-size: 3.6rem; }
 
@@ -146,7 +146,7 @@ form label { display: block; font-weight: 700; font-size: .9rem; margin: 10px 0;
 .top b { font-size: .95rem; }
 #tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center;
-  background: rgba(22, 12, 34, .94); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+  background: rgba(8, 4, 13, .94); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
   padding: 6px 6px calc(6px + var(--safe-b));
 }
 #tabs[hidden] { display: none; }
@@ -253,3 +253,6 @@ input[type=range] { padding: 0; border: 0; background: none; accent-color: var(-
 .figure { width: 200px; aspect-ratio: 1; margin: 6px auto; filter: drop-shadow(0 10px 24px rgba(255, 201, 60, .35)); }
 .figure img { width: 100%; height: 100%; object-fit: contain; }
 .figure.big { width: min(78vw, 300px); }
+
+/* Muñecos más grandes en la lista de nombres */
+.name .face { width: 88px; border: 0; background: radial-gradient(circle at 50% 40%, rgba(255, 201, 60, .18), transparent 70%); }
