@@ -1,5 +1,5 @@
 // Operación Tako — service worker: caché básica + notificaciones push.
-const VERSION = 'tako-v13';
+const VERSION = 'tako-v14';
 const SHELL = ['./', 'index.html', 'style.css', 'js/boot.js', 'js/obs.js', 'js/app.js', 'js/api.js', 'js/content.js', 'js/media.js', 'js/config.js',
   'manifest.webmanifest', 'icons/icon-192.png'];
 

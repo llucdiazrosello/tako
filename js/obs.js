@@ -176,7 +176,7 @@ function porra() {
 }
 
 const PK = {
-  bulo: { e: '📢', l: 'Bulo', help: 'Un rumor que verá TODO el mundo en su ficha durante 24 h. Verdad o mentira, tú sabrás.' },
+  bulo: { e: '📢', l: 'Bulo', help: 'Un rumor sobre ese disfraz: les llega una notificación a TODOS los jugadores y se queda 24 h en su ficha. Sale como «un observador dice…», sin tu nombre.' },
   pegatina: { e: '🤡', l: 'Pegatina', help: 'Un emoji encima de su disfraz durante 24 h, en todas las pantallas.' },
   susurro: { e: '🔔', l: 'Susurro', help: 'Una notificación anónima directa a su móvil. Solo la ve él.' },
 };

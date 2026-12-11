@@ -62,8 +62,8 @@ function art(id, cls = '') {
 function bulosCard() {
   const list = (S.pranks || []).filter(p => p.kind === 'bulo');
   if (!list.length) return '';
-  return `<div class="card bulos"><h3>📢 Bulos de la grada</h3><p class="small muted">Lo dicen los que miran desde fuera. Pueden ser verdad… o no.</p>
-    ${list.map(b => `<div class="line" data-act="ficha" data-id="${b.disguise}">${art(b.disguise, 'xs')}<span>«${esc(b.content)}»</span></div>`).join('')}</div>`;
+  return `<div class="card bulos"><h3>📢 Bulos de la grada</h3><p class="small muted">Los escriben los observadores (los que no juegan), no los disfraces. Pueden ser verdad… o no.</p>
+    ${list.map(b => `<div class="line" data-act="ficha" data-id="${b.disguise}">${art(b.disguise, 'xs')}<span><small class="muted">Un observador sobre ${esc(disfraz(b.disguise).name)}:</small><br>«${esc(b.content)}»</span></div>`).join('')}</div>`;
 }
 function host(cls = '') {
   return HOST.img
@@ -249,7 +249,7 @@ function hoy() {
 
   const mine = (S.pranks || []).filter(p => p.disguise === me.disguise);
   if (mine.length && !final) html += `<div class="card warn"><h3>👀 La grada te ha hecho una trastada</h3>${mine.map(p => p.kind === 'pegatina'
-    ? `<p>Tu disfraz lleva un <b>${esc(p.content)}</b> encima hasta mañana.</p>` : `<p>Han soltado un bulo sobre ti: «${esc(p.content)}»</p>`).join('')}<p class="small muted">No se sabe quién ha sido. Ni lo sabrás.</p></div>`;
+    ? `<p>Tu disfraz lleva un <b>${esc(p.content)}</b> encima hasta mañana.</p>` : `<p>Un observador ha soltado un bulo sobre ti y le ha llegado a todo el mundo: «${esc(p.content)}»</p>`).join('')}<p class="small muted">No se sabe quién ha sido. Ni lo sabrás.</p></div>`;
   if (final) html += `<div class="card glow" data-tab="final"><h3>🎭 La gran revelación está abierta</h3><p>Toca para ver quién era cada disfraz.</p></div>`;
 
   html += `<div class="card duo">
@@ -350,7 +350,7 @@ function fichaHTML(id) {
   const items = rounds.map(r => ({ r, a: r.answers?.find(a => a.disguise === id), locked: !r.answers })).filter(x => x.a || x.locked);
   return `<div class="ficha">${art(id, 'lg')}<h2>${esc(d.name)}</h2><p class="muted">${esc(d.line)}</p>
     ${id === me.target ? '<p class="tag">🎁 Es tu personaje</p>' : id === me.disguise ? '<p class="tag">🎭 Eres tú</p>' : ''}
-    ${bulosOf(id).map(b => `<p class="bulo">📢 Bulo de la grada: «${esc(b.content)}»</p>`).join('')}
+    ${bulosOf(id).map(b => `<p class="bulo">📢 Un observador dice sobre este disfraz: «${esc(b.content)}»<br><small class="muted">No lo ha escrito el disfraz. Puede ser verdad o mentira.</small></p>`).join('')}
     ${items.length ? items.map(({ r, a, locked }) => `<div class="fitem"><small>Ronda ${r.id} · ${esc(r.title)}</small>
       ${locked ? '<p class="locked small">🔒 Contesta esta ronda para verla</p>' : answerHTML(r, a, { withArt: false })}</div>`).join('')
       : '<p class="muted">Sin pistas todavía.</p>'}</div>`;
