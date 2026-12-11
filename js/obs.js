@@ -202,14 +202,13 @@ function trastadas() {
 
 function fichaHTML(id) {
   const d = disfraz(id);
-  const { rounds, detectives, porra: mine } = S.st;
+  const { rounds, porra: mine } = S.st;
   const to = linkOf(id), from = gifterOf(id);
   const items = rounds.map(r => ({ r, a: r.answers.find(a => a.disguise === id) })).filter(x => x.a);
   return `<div class="ficha">${art(id, 'lg')}<h2>${esc(d.name)}</h2><p class="muted">${esc(d.line)}</p>
     <div class="row wrap" style="justify-content:center">
       ${to ? `<span class="tag">🎁 Regala a ${esc(disfraz(to.target).name)}</span>` : '<span class="tag gray">Todavía sin dueño</span>'}
       ${from ? `<span class="tag">🎭 Le regala ${esc(disfraz(from.disguise).name)}</span>` : ''}
-      ${detectives.some(x => x.disguise === id) ? '<span class="tag ok">🕵️ Ya sabe a quién regala</span>' : ''}
       ${mine[id] ? `<span class="tag">🎯 Tu porra: ${esc(mine[id])}</span>` : ''}
     </div>
     ${S.pranks.filter(p => p.disguise === id && p.kind === 'bulo').map(b => `<p class="bulo">📢 Bulo de la grada: «${esc(b.content)}»</p>`).join('')}

@@ -342,12 +342,10 @@ function muro() {
 
 function fichaHTML(id) {
   const d = disfraz(id);
-  const { rounds, detectives, me } = S.st;
+  const { rounds, me } = S.st;
   const items = rounds.map(r => ({ r, a: r.answers?.find(a => a.disguise === id), locked: !r.answers })).filter(x => x.a || x.locked);
-  const det = detectives.find(x => x.disguise === id);
   return `<div class="ficha">${art(id, 'lg')}<h2>${esc(d.name)}</h2><p class="muted">${esc(d.line)}</p>
     ${id === me.target ? '<p class="tag">🎁 Es tu personaje</p>' : id === me.disguise ? '<p class="tag">🎭 Eres tú</p>' : ''}
-    ${det ? `<p class="tag ok">🕵️ Ya ha descubierto a quién regala</p>` : ''}
     ${bulosOf(id).map(b => `<p class="bulo">📢 Bulo de la grada: «${esc(b.content)}»</p>`).join('')}
     ${items.length ? items.map(({ r, a, locked }) => `<div class="fitem"><small>Ronda ${r.id} · ${esc(r.title)}</small>
       ${locked ? '<p class="locked small">🔒 Contesta esta ronda para verla</p>' : answerHTML(r, a, { withArt: false })}</div>`).join('')
@@ -391,7 +389,7 @@ function chat() {
 
 // ───────── Detective ─────────
 function detective() {
-  const { me, reveal, detectives, cfg } = S.st;
+  const { me, reveal, cfg } = S.st;
   let html = '';
   if (reveal) {
     html += `<div class="card reveal">${art(me.target)}<p>Detrás ${esc(del(me.target))} se esconde…</p>
@@ -411,9 +409,6 @@ function detective() {
         ${face(j.name, 'sm')}<span>${esc(j.name)}</span>${wrong.has(j.name) ? '<i>❌</i>' : ''}</button>`).join('')}</div>
       <p class="small muted">El ${esc(fmtWhen(cfg.reveal_at))} se revela solo, para que te dé tiempo a comprar el regalo.</p></div>`;
   }
-  html += `<div class="card"><h3>🕵️ Ya lo han descubierto</h3>${detectives.length
-    ? detectives.map(d => `<div class="line">${art(d.disguise, 'xs')}<span>${esc(disfraz(d.disguise).name)}</span><small>${esc(fmtDay(d.day))}</small></div>`).join('')
-    : '<p class="muted small">De momento, nadie. Panda de inútiles.</p>'}</div>`;
   return html;
 }
 
