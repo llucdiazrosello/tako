@@ -50,6 +50,15 @@ function face(name, cls = '') {
   const j = jugador(name);
   return j.img ? `<div class="face ${cls}"><img src="${esc(j.img)}" alt="${esc(name)}"></div>` : `<div class="face ${cls}"><span>${esc(name.slice(0, 2))}</span></div>`;
 }
+// Muñecos de los observadores (los que aún no tienen, salen con 👀)
+const OBS_SLUG = { 'Joan Marc': 'joanmarc', 'David': 'david', 'Trapo': 'trapo', 'Simón': 'simon', 'Graells': 'graells', 'Servat': 'servat', 'Laurenz': 'laurenz', 'Sean': 'sean' };
+const OBS_HAS_IMG = new Set(['joanmarc', 'david', 'trapo', 'simon', 'graells']);
+function obsFace(name, cls = '') {
+  const slug = OBS_SLUG[name];
+  return OBS_HAS_IMG.has(slug)
+    ? `<div class="face ${cls}"><img src="img/obs/${slug}.webp" alt="${esc(name)}"></div>`
+    : `<div class="face ${cls}"><span style="font-size:1.8em">👀</span></div>`;
+}
 const host = (cls = '') => `<div class="host ${cls}"><img src="${esc(HOST.img)}" alt="${esc(HOST.name)}"></div>`;
 const says = text => `<div class="says">${host('sm')}<p><b>${esc(HOST.name)}:</b> ${text}</p></div>`;
 const linkOf = d => S.st.links.find(l => l.disguise === d);
@@ -79,7 +88,7 @@ function render() {
   ];
   $tabs.innerHTML = tabs.map(t => `<button class="tab ${S.tab === t.id ? 'on' : ''}" data-tab="${t.id}"><span>${t.e}</span>${t.l}</button>`).join('');
   const views = { pistas, mapa, porra, trastadas, final: finalView };
-  $app.innerHTML = `<header class="top">${host('sm')}<div><small>👀 Modo observador</small><b>${esc(S.st.me.name)}</b></div>
+  $app.innerHTML = `<header class="top">${obsFace(S.st.me.name, 'xs')}<div><small>👀 Modo observador</small><b>${esc(S.st.me.name)}</b></div>
     <button class="icon" data-act="refresh" aria-label="Actualizar">↻</button></header>${(views[S.tab] || pistas)()}`;
   renderModal();
 }
@@ -89,7 +98,7 @@ function loginView() {
   const sel = names.find(n => n.name === S.login);
   return `<section class="hero">${host('lg bob')}<h1>Operación Tako</h1>
     <p class="lead">👀 <b>Modo observador.</b> Sigue la partida desde fuera: todas las pistas, quién regala a quién (sin nombres) y tu porra. Sin tocar nada del juego.</p></section>
-    <div class="names">${names.map(n => `<button class="name ${S.login === n.name ? 'on' : ''}" data-act="name" data-name="${esc(n.name)}"><span style="font-size:2rem">👀</span><span>${esc(n.name)}</span>${n.joined ? '<i>🔑</i>' : ''}</button>`).join('')}</div>
+    <div class="names">${names.map(n => `<button class="name ${S.login === n.name ? 'on' : ''}" data-act="name" data-name="${esc(n.name)}">${obsFace(n.name, 'sm')}<span>${esc(n.name)}</span>${n.joined ? '<i>🔑</i>' : ''}</button>`).join('')}</div>
     ${sel ? `<form class="card pin" data-form="login">
       <label>${sel.joined ? 'Tu PIN de 4 números' : 'Crea un PIN de 4 números'}<input name="pin" type="password" inputmode="numeric" maxlength="4" required autofocus></label>
       ${sel.joined ? '' : '<label>Repítelo<input name="pin2" type="password" inputmode="numeric" maxlength="4" required></label>'}
@@ -214,7 +223,7 @@ function finalView() {
   if (i === all.length) {
     const rank = [...(S.st.ranking || [])].sort((a, b) => b.hits - a.hits);
     return says('Se acabó. Así ha ido la porra de la grada.') + `<div class="card"><h2>🏆 Ranking de observadores</h2>
-      ${rank.map((o, k) => `<div class="line"><b>${k + 1}.</b><span>${esc(o.name)}</span><small>${o.hits} de 12</small></div>`).join('')}</div>
+      ${rank.map((o, k) => `<div class="line"><b>${k + 1}.</b>${obsFace(o.name, 'xs')}<span>${esc(o.name)}</span><small>${o.hits} de 12</small></div>`).join('')}</div>
       <button class="link" data-act="rev-restart">↺ Volver a empezar</button>`;
   }
   const p = all[i];
