@@ -404,7 +404,7 @@ function detective() {
     const wrong = new Set(me.guesses.filter(g => !g.correct).map(g => g.guessed));
     const pts = 10 * Math.max(1, Math.ceil((new Date(cfg.reveal_at) - Date.now()) / 864e5));
     html += `<div class="card"><h3>¿Quién se esconde detrás ${esc(del(me.target))}?</h3>
-      ${me.guessed_today ? '<p class="locked">⏳ Ya has acusado hoy. Mañana más.</p>' : `<p class="small muted">Una acusación al día. Si aciertas hoy: <b>${pts} puntos</b>. Cada día que pasa valen menos.</p>`}
+      ${me.guessed_today ? `<p class="locked">⏳ Ya has usado la acusación de este turno. La próxima se abre el <b>${esc(fmtWhen(me.next_guess_at))}</b>.</p>` : `<p class="small muted">Una acusación cada 2 días (no se acumulan). Si aciertas hoy: <b>${pts} puntos</b>. Cada día que pasa valen menos.</p>`}
       <div class="names">${JUGADORES.filter(j => j.name !== me.name).map(j => `<button class="name" data-act="guess" data-name="${esc(j.name)}" ${me.guessed_today || wrong.has(j.name) ? 'disabled' : ''}>
         ${face(j.name, 'sm')}<span>${esc(j.name)}</span>${wrong.has(j.name) ? '<i>❌</i>' : ''}</button>`).join('')}</div>
       <p class="small muted">El ${esc(fmtWhen(cfg.reveal_at))} se revela solo, para que te dé tiempo a comprar el regalo.</p></div>`;
@@ -499,12 +499,12 @@ function renderModal() {
       <div class="row"><button class="btn ghost" data-act="close">Cambiar</button><button class="btn" data-act="do-pick" ${S.busy ? 'disabled' : ''}>¡Hecho!</button></div></div>`;
   } else if (m.kind === 'confirm-guess') {
     inner = `<div class="center"><h2>¿Acusas a ${esc(m.name)}?</h2>${face(m.name, 'lg')}<p>¿Crees que ${esc(m.name)} se esconde detrás ${esc(del(S.st.me.target))}?</p>
-      <p class="small muted">Solo tienes una acusación al día.</p>
+      <p class="small muted">Solo tienes una acusación cada 2 días. Piénsalo bien.</p>
       <div class="row"><button class="btn ghost" data-act="close">Mejor no</button><button class="btn" data-act="do-guess" data-name="${esc(m.name)}" ${S.busy ? 'disabled' : ''}>¡Es él!</button></div></div>`;
   } else if (m.kind === 'guess-result') {
     inner = m.correct
       ? `<div class="center"><div class="logo">🎯</div><h2>¡BINGO!</h2>${figure(m.name)}<p>Era <b>${esc(m.name)}</b>. +${m.points} puntos.</p><p class="small muted">Ahora calladito hasta la comida.</p><button class="btn" data-act="close">Hecho</button></div>`
-      : `<div class="center"><div class="logo">❌</div><h2>Nope</h2><p>No es <b>${esc(m.name)}</b>. Mañana tienes otra oportunidad.</p><button class="btn" data-act="close">Vale…</button></div>`;
+      : `<div class="center"><div class="logo">❌</div><h2>Nope</h2><p>No es <b>${esc(m.name)}</b>. Tu próxima acusación llega en el siguiente turno.</p><button class="btn" data-act="close">Vale…</button></div>`;
   }
   $modal.innerHTML = `<div class="sheet"><button class="x" data-act="close" aria-label="Cerrar">✕</button>${inner}</div>`;
 }

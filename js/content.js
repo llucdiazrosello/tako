@@ -46,7 +46,7 @@ export const TUTORIAL = [
   { e: '🎭', title: 'Elige tu disfraz', text: 'Escoges uno de mis 12 personajes. Durante todo el juego serás ese personaje y nadie sabrá que eres tú. Ni a tu madre se lo digas.' },
   { e: '🎁', title: 'Elige a quién regalas', text: 'Después escoges otro personaje. A quien se esconda detrás le haces el regalo. Problema: no tienes ni idea de quién es.' },
   { e: '🕵️', title: 'Investiga', text: 'Cada noche a las 21:00 os suelto una ronda de pistas: audios con la voz distorsionada, fotos, preguntas trampa… Y puedes escribir a tu personaje por un chat anónimo.' },
-  { e: '🎯', title: 'Acusa', text: 'Una acusación al día. Cuanto antes aciertes, más puntos. El 20/12 os lo digo yo a los que no lo hayáis adivinado, para que os dé tiempo a comprar el regalo.' },
+  { e: '🎯', title: 'Acusa', text: 'Una acusación cada 2 días, así que piénsala bien. Cuanto antes aciertes, más puntos. El 20/12 os lo digo yo a los que no lo hayáis adivinado, para que os dé tiempo a comprar el regalo.' },
   { host: true, title: 'La gran revelación', text: 'El 27/12, en la comida, levanto todas las máscaras. Trae el regalo. Y no, calcetines no, que te estoy vigilando.' },
 ];
 
