@@ -52,7 +52,7 @@ function face(name, cls = '') {
 }
 // Muñecos de los observadores (los que aún no tienen, salen con 👀)
 const OBS_SLUG = { 'Joan Marc': 'joanmarc', 'David': 'david', 'Trapo': 'trapo', 'Simón': 'simon', 'Graells': 'graells', 'Servat': 'servat', 'Laurenz': 'laurenz', 'Sean': 'sean' };
-const OBS_HAS_IMG = new Set(['joanmarc', 'david', 'trapo', 'simon', 'graells']);
+const OBS_HAS_IMG = new Set(['joanmarc', 'david', 'trapo', 'simon', 'graells', 'servat', 'laurenz', 'sean']);
 function obsFace(name, cls = '') {
   const slug = OBS_SLUG[name];
   return OBS_HAS_IMG.has(slug)
