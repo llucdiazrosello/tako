@@ -256,3 +256,13 @@ input[type=range] { padding: 0; border: 0; background: none; accent-color: var(-
 
 /* Muñecos más grandes en la lista de nombres */
 .name .face { width: 88px; border: 0; background: radial-gradient(circle at 50% 40%, rgba(255, 201, 60, .18), transparent 70%); }
+
+/* Modo observador */
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; }
+.link-d { background: none; border: 0; color: var(--text); display: flex; flex-direction: column; align-items: center; width: 72px; cursor: pointer; padding: 2px; }
+.link-d small { font-size: .62rem; line-height: 1.1; color: var(--muted); text-align: center; margin-top: 3px; }
+.arr { font-size: .9rem; }
+.line.porra span { font-size: .85rem; }
+.line.porra i { font-style: normal; }
+select { font: 700 .9rem 'Outfit'; color: var(--text); background: var(--bg2); border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; max-width: 120px; }
+select:focus { border-color: var(--maiz); outline: none; }
