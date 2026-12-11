@@ -133,6 +133,10 @@ function welcome() {
     <button class="btn big" data-act="go-login">Entrar</button>
     <button class="btn ghost" data-act="tutorial">¿Cómo se juega?</button>
     ${installHint()}
+    ${S.obsForm
+      ? `<form class="card pin" data-form="obs"><label>Código de la grada<input name="code" maxlength="10" autocomplete="off" required style="letter-spacing:4px;text-transform:uppercase"></label>
+         <button class="btn wide">Entrar a la grada</button></form>`
+      : '<button class="link" data-act="obs-form">👀 Soy de la grada (no juego, solo miro)</button>'}
   </section>`;
 }
 
@@ -515,6 +519,7 @@ async function act(name, el) {
   switch (name) {
     case 'go-login': S.view = 'login'; render(); load({ quiet: true }); break;
     case 'go-welcome': S.view = 'welcome'; render(); break;
+    case 'obs-form': S.obsForm = true; render(); break;
     case 'tutorial': S.modal = { kind: 'tutorial', step: 0 }; renderModal(); break;
     case 'tut-next': S.modal.step++; renderModal(); break;
     case 'tut-prev': S.modal.step--; renderModal(); break;
@@ -667,6 +672,13 @@ document.addEventListener('submit', async e => {
           await load();
         } catch (err) { toast(err.message, 'err'); }
       });
+    }
+    case 'obs': {
+      const code = (data.code || '').trim().toUpperCase();
+      if (!code) return;
+      localStorage.setItem('tako.obs.code', code);
+      location.href = location.pathname;
+      return;
     }
     case 'ans-texto': return sendAnswer(+f.dataset.round, data.t.trim());
     case 'chat': {
