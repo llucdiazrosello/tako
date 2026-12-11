@@ -182,15 +182,16 @@ function porra() {
 }
 
 function groupMsgHTML(m) {
-  const who = m.kind === 'player'
-    ? `${art(m.disguise, 'xs')}<span>${esc(disfraz(m.disguise).name)}</span>`
-    : `${obsFace(m.obs, 'xs')}<span>👀 Grada · ${esc(m.obs)}</span>`;
-  return `<div class="msg gm ${m.mine ? 'me' : ''} ${m.kind === 'obs' ? 'grada' : ''}"><div class="gauthor">${who}</div><p>${esc(m.body)}</p><small>${esc(fmtDay(m.at))}</small></div>`;
+  const slug = OBS_SLUG[m.obs];
+  const avatar = m.kind === 'player'
+    ? `<button class="gav" data-act="ficha" data-id="${m.disguise}" aria-label="Ver ficha">${art(m.disguise, 'chat')}</button>`
+    : `<div class="gav grada">${OBS_HAS_IMG.has(slug) ? `<img src="img/obs/${slug}.webp" alt="">` : '<span>👀</span>'}<i>👀</i></div>`;
+  return `<div class="grow ${m.mine ? 'me' : ''}">${avatar}<div class="msg gm ${m.mine ? 'me' : ''} ${m.kind === 'obs' ? 'grada' : ''}"><p>${esc(m.body)}</p><small>${esc(fmtDay(m.at))}</small></div></div>`;
 }
 const groupThreadHTML = () => S.group.length ? S.group.map(groupMsgHTML).join('') : '<p class="muted center small">Nadie ha dicho nada todavía.</p>';
 function grupo() {
   return `<div class="card chatbox"><div class="chathead">🌮 Chat del Tako</div>
-    <p class="small muted">Aquí escriben los jugadores (con su disfraz) y la grada. Tú sales como <b>👀 Grada · ${esc(S.st.me.name)}</b>. Ni una pista de quién regala a quién, que te conozco.</p>
+    <p class="small muted">Aquí escriben los jugadores (con su disfraz) y la grada. Tú sales con tu muñeco y un 👀; los jugadores, con el de su disfraz. Nadie ve nombres. Ni una pista de quién regala a quién, que te conozco.</p>
     <div class="thread" id="group-thread">${groupThreadHTML()}</div>
     <form class="send" data-form="group"><input name="t" maxlength="300" autocomplete="off" placeholder="Escribe al grupo…" required><button class="btn">➤</button></form></div>`;
 }

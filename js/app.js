@@ -373,11 +373,12 @@ function markChatSeen() {
   $tabs.innerHTML = tabsHTML();
 }
 
+// Mensaje del chat grupal: solo el muñeco (disfraz si es jugador, su chibi si es de la grada). Nunca nombres.
 function groupMsgHTML(m) {
-  const who = m.kind === 'player'
-    ? `${art(m.disguise, 'xs')}<span>${esc(disfraz(m.disguise).name)}</span>`
-    : `${obsImg(m.obs) ? `<div class="face xs"><img src="${esc(obsImg(m.obs))}" alt=""></div>` : '👀'}<span>👀 Grada · ${esc(m.obs)}</span>`;
-  return `<div class="msg gm ${m.mine ? 'me' : ''} ${m.kind === 'obs' ? 'grada' : ''}"><div class="gauthor">${who}</div><p>${esc(m.body)}</p><small>${esc(fmtDay(m.at))} ${esc(fmtTime(m.at))}</small></div>`;
+  const avatar = m.kind === 'player'
+    ? `<button class="gav" data-act="ficha" data-id="${m.disguise}" aria-label="Ver ficha">${art(m.disguise, 'chat')}</button>`
+    : `<div class="gav grada">${obsImg(m.obs) ? `<img src="${esc(obsImg(m.obs))}" alt="">` : '<span>👀</span>'}<i>👀</i></div>`;
+  return `<div class="grow ${m.mine ? 'me' : ''}">${avatar}<div class="msg gm ${m.mine ? 'me' : ''} ${m.kind === 'obs' ? 'grada' : ''}"><p>${esc(m.body)}</p><small>${esc(fmtDay(m.at))} ${esc(fmtTime(m.at))}</small></div></div>`;
 }
 function groupThreadHTML() {
   return S.group.length ? S.group.map(groupMsgHTML).join('') : '<p class="muted center small">Nadie ha dicho nada todavía. Rompe el hielo… sin delatarte.</p>';
@@ -393,7 +394,7 @@ function chat() {
     </div>`;
   if (side === 'group') return segs + `<div class="card chatbox">
       <div class="chathead">🌮 Chat del Tako</div>
-      <p class="small muted">Todos los jugadores (con su disfraz, nunca con su nombre) y la grada. Escribe como <b>${esc(disfraz(me.disguise).name)}</b>… y cuidado, que te delatas.</p>
+      <p class="small muted">Cada jugador sale con el muñeco de su disfraz; los de la grada (👀), con el suyo. Nadie ve nombres. Tú escribes como ${art(me.disguise, 'xs inline')}… y cuidado, que te delatas.</p>
       <div class="thread" id="group-thread">${groupThreadHTML()}</div>
       <form class="send" data-form="chat"><input name="t" maxlength="300" autocomplete="off" placeholder="Escribe al grupo…" required><button class="btn">➤</button></form>
     </div>`;
