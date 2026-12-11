@@ -266,3 +266,18 @@ input[type=range] { padding: 0; border: 0; background: none; accent-color: var(-
 .line.porra i { font-style: normal; }
 select { font: 700 .9rem 'Outfit'; color: var(--text); background: var(--bg2); border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; max-width: 120px; }
 select:focus { border-color: var(--maiz); outline: none; }
+
+/* Trastadas de la grada */
+.art { position: relative; }
+.sticker { position: absolute; right: -2%; top: -4%; font-style: normal; font-size: 46%; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); transform: rotate(14deg); pointer-events: none; }
+.art.xs .sticker { font-size: 15px; } .art.sm .sticker { font-size: 22px; } .art .sticker { font-size: 34px; } .art.lg .sticker { font-size: 58px; }
+.bulo { background: var(--bg2); border-left: 3px solid var(--rosa); border-radius: 8px; padding: 8px 10px; text-align: left; font-size: .9rem; }
+.bulos .line { cursor: pointer; } .bulos .line span { font-weight: 600; font-size: .9rem; }
+.pk-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.pk-kinds button, .pk-stickers button { background: var(--bg2); border: 2px solid var(--line); border-radius: 14px; color: var(--text); font: 700 .8rem 'Outfit'; padding: 10px 4px; cursor: pointer; }
+.pk-kinds button.on, .pk-stickers button.on { border-color: var(--maiz); }
+.pk-kinds span { display: block; font-size: 1.6rem; }
+.pk-stickers { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .pk-stickers button { font-size: 1.6rem; padding: 6px 12px; }
+.pk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+.pk-grid button { background: none; border: 2px solid transparent; border-radius: 16px; padding: 2px; cursor: pointer; }
+.pk-grid button.on { border-color: var(--maiz); }

@@ -12,7 +12,8 @@ const CODE_KEY = 'tako.obs.code', TOKEN_KEY = 'tako.obs.token';
 const code = () => localStorage.getItem(CODE_KEY);
 const token = () => localStorage.getItem(TOKEN_KEY);
 
-const S = { pub: null, st: null, tab: 'pistas', login: null, modal: null, media: {}, busy: false, revealIdx: 0, revealOpen: false };
+const S = { pub: null, st: null, tab: 'pistas', login: null, modal: null, media: {}, busy: false, revealIdx: 0, revealOpen: false,
+  pranks: [], pinfo: null, pk: { kind: 'bulo', disguise: null, sticker: '🤡', text: '' } };
 
 const api = {
   pub: () => rpc('tk_obs_public', { p_code: code() }),
@@ -20,6 +21,9 @@ const api = {
   state: () => rpc('tk_obs_state', { p_token: token() }),
   media: id => rpc('tk_obs_media', { p_token: token(), p_answer: id }),
   guess: (disguise, name) => rpc('tk_obs_guess', { p_token: token(), p_disguise: disguise, p_name: name }),
+  pranks: () => rpc('tk_pranks_public'),
+  prankInfo: () => rpc('tk_obs_prank_info', { p_token: token() }),
+  prank: (disguise, kind, content) => rpc('tk_obs_prank', { p_token: token(), p_disguise: disguise, p_kind: kind, p_content: content }),
 };
 
 // ───────── Utilidades ─────────
@@ -33,11 +37,14 @@ function toast(msg, kind = '') {
   t.textContent = msg; t.className = 'show ' + kind;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = ''), 3000);
 }
+const stickerOf = id => S.pranks.find(p => p.disguise === id && p.kind === 'pegatina')?.content;
 function art(id, cls = '') {
   const d = disfraz(id);
+  const st = stickerOf(id);
+  const sticker = st ? `<i class="sticker">${esc(st)}</i>` : '';
   return d.img
-    ? `<div class="art ${cls}" style="--bg:${d.bg}"><img src="${esc(d.img)}" alt="${esc(d.name)}"></div>`
-    : `<div class="art ${cls}" style="--bg:${d.bg}"><span>${d.e}</span></div>`;
+    ? `<div class="art ${cls}" style="--bg:${d.bg}"><img src="${esc(d.img)}" alt="${esc(d.name)}">${sticker}</div>`
+    : `<div class="art ${cls}" style="--bg:${d.bg}"><span>${d.e}</span>${sticker}</div>`;
 }
 function face(name, cls = '') {
   const j = jugador(name);
@@ -51,7 +58,7 @@ const gifterOf = d => S.st.links.find(l => l.target === d);
 // ───────── Datos ─────────
 async function load(quiet = false) {
   try {
-    if (token()) S.st = await api.state();
+    if (token()) [S.st, S.pranks, S.pinfo] = await Promise.all([api.state(), api.pranks(), api.prankInfo()]);
     else S.pub = await api.pub();
   } catch (e) {
     if (e.session) { localStorage.removeItem(TOKEN_KEY); S.st = null; return load(quiet); }
@@ -67,10 +74,11 @@ function render() {
   if (!S.st) { $app.innerHTML = loginView(); $tabs.innerHTML = ''; return renderModal(); }
   const tabs = [
     ...(S.st.final ? [{ id: 'final', e: '🎉', l: 'Revelación' }] : []),
-    { id: 'pistas', e: '🧱', l: 'Pistas' }, { id: 'mapa', e: '🎁', l: 'Quién a quién' }, { id: 'porra', e: '🎯', l: 'Mi porra' },
+    { id: 'pistas', e: '🧱', l: 'Pistas' }, { id: 'mapa', e: '🎁', l: 'Quién a quién' }, { id: 'porra', e: '🎯', l: 'Porra' },
+    ...(S.st.final ? [] : [{ id: 'trastadas', e: '😈', l: 'Trastadas' }]),
   ];
   $tabs.innerHTML = tabs.map(t => `<button class="tab ${S.tab === t.id ? 'on' : ''}" data-tab="${t.id}"><span>${t.e}</span>${t.l}</button>`).join('');
-  const views = { pistas, mapa, porra, final: finalView };
+  const views = { pistas, mapa, porra, trastadas, final: finalView };
   $app.innerHTML = `<header class="top">${host('sm')}<div><small>👀 Modo observador</small><b>${esc(S.st.me.name)}</b></div>
     <button class="icon" data-act="refresh" aria-label="Actualizar">↻</button></header>${(views[S.tab] || pistas)()}`;
   renderModal();
@@ -158,6 +166,31 @@ function porra() {
     }).join('')}</div><p class="small muted center">⚠️ = has puesto el mismo nombre en dos disfraces.</p>`;
 }
 
+const PK = {
+  bulo: { e: '📢', l: 'Bulo', help: 'Un rumor que verá TODO el mundo en su ficha durante 24 h. Verdad o mentira, tú sabrás.' },
+  pegatina: { e: '🤡', l: 'Pegatina', help: 'Un emoji encima de su disfraz durante 24 h, en todas las pantallas.' },
+  susurro: { e: '🔔', l: 'Susurro', help: 'Una notificación anónima directa a su móvil. Solo la ve él.' },
+};
+function trastadas() {
+  const { used_today, mine } = S.pinfo || { used_today: false, mine: [] };
+  const pk = S.pk;
+  let html = says('Una trastada al día a cualquier disfraz. Nadie sabrá que has sido tú. Tú tampoco sabrás a quién se la haces. 😈');
+  if (used_today) html += `<div class="card center"><p>Ya has hecho tu trastada de hoy. Mañana más.</p></div>`;
+  else html += `<div class="card"><h3>1. ¿Qué trastada?</h3>
+    <div class="pk-kinds">${Object.entries(PK).map(([k, v]) => `<button class="${pk.kind === k ? 'on' : ''}" data-act="pk-kind" data-k="${k}"><span>${v.e}</span>${v.l}</button>`).join('')}</div>
+    <p class="small muted">${PK[pk.kind].help}</p>
+    <h3>2. ¿A qué disfraz?</h3>
+    <div class="pk-grid">${DISFRACES.map(d => `<button class="${pk.disguise === d.id ? 'on' : ''}" data-act="pk-dis" data-id="${d.id}" title="${esc(d.name)}">${art(d.id, 'sm')}</button>`).join('')}</div>
+    ${pk.disguise ? `<p class="small">Elegido: <b>${esc(disfraz(pk.disguise).name)}</b></p>` : ''}
+    <h3>3. ${pk.kind === 'pegatina' ? '¿Qué pegatina?' : '¿Qué le dices?'}</h3>
+    ${pk.kind === 'pegatina'
+      ? `<div class="pk-stickers">${['💩', '🤡', '🧻', '🐔', '🍼'].map(s => `<button class="${pk.sticker === s ? 'on' : ''}" data-act="pk-st" data-s="${s}">${s}</button>`).join('')}</div>`
+      : `<input id="pk-text" maxlength="100" placeholder="${pk.kind === 'bulo' ? 'Dicen que…' : 'Te estoy vigilando…'}" value="${esc(pk.text)}">`}
+    <button class="btn wide" data-act="pk-send" ${pk.disguise && !S.busy ? '' : 'disabled'}>😈 Lanzar trastada</button></div>`;
+  if (mine.length) html += `<div class="card"><h3>Tus trastadas</h3>${mine.map(p => `<div class="line">${art(p.disguise, 'xs')}<span>${PK[p.kind].e} ${esc(p.content)}</span><small>${esc(fmtDay(p.at))}</small></div>`).join('')}</div>`;
+  return html;
+}
+
 function fichaHTML(id) {
   const d = disfraz(id);
   const { rounds, detectives, porra: mine } = S.st;
@@ -170,6 +203,8 @@ function fichaHTML(id) {
       ${detectives.some(x => x.disguise === id) ? '<span class="tag ok">🕵️ Ya sabe a quién regala</span>' : ''}
       ${mine[id] ? `<span class="tag">🎯 Tu porra: ${esc(mine[id])}</span>` : ''}
     </div>
+    ${S.pranks.filter(p => p.disguise === id && p.kind === 'bulo').map(b => `<p class="bulo">📢 Bulo de la grada: «${esc(b.content)}»</p>`).join('')}
+    ${S.st.final ? '' : `<button class="btn sm" data-act="pk-for" data-id="${id}">😈 Hacerle una trastada</button>`}
     ${items.length ? items.map(({ r, a }) => `<div class="fitem"><small>Ronda ${r.id} · ${esc(r.title)}</small>${answerHTML(r, a, false)}</div>`).join('') : '<p class="muted">Sin pistas todavía.</p>'}</div>`;
 }
 
@@ -218,12 +253,25 @@ document.addEventListener('click', async e => {
     case 'photo':
       try { el.textContent = '⏳'; S.media[d.id] = await api.media(+d.id); render(); } catch (err) { toast(err.message, 'err'); }
       return;
+    case 'pk-for': S.pk.disguise = d.id; S.modal = null; S.tab = 'trastadas'; window.scrollTo(0, 0); return render();
+    case 'pk-kind': S.pk.kind = d.k; return render();
+    case 'pk-dis': S.pk.disguise = d.id; return render();
+    case 'pk-st': S.pk.sticker = d.s; return render();
+    case 'pk-send': {
+      const content = S.pk.kind === 'pegatina' ? S.pk.sticker : (document.getElementById('pk-text')?.value || '').trim();
+      S.busy = true; render();
+      try { await api.prank(S.pk.disguise, S.pk.kind, content); toast('😈 Trastada lanzada'); S.pk = { kind: 'bulo', disguise: null, sticker: '🤡', text: '' }; await load(true); }
+      catch (err) { toast(err.message, 'err'); }
+      S.busy = false; return render();
+    }
     case 'rev-open': S.revealOpen = true; return render();
     case 'rev-next': S.revealIdx++; S.revealOpen = false; window.scrollTo(0, 0); return render();
     case 'rev-restart': S.revealIdx = 0; S.revealOpen = false; return render();
   }
 });
 $modal.addEventListener('click', e => { if (e.target === $modal) { S.modal = null; renderModal(); } });
+
+document.addEventListener('input', e => { if (e.target.id === 'pk-text') S.pk.text = e.target.value; });
 
 document.addEventListener('change', async e => {
   const el = e.target;
@@ -245,7 +293,7 @@ document.addEventListener('submit', async e => {
   S.busy = false; render();
 });
 
-setInterval(() => { if (document.visibilityState === 'visible' && S.st && !S.modal && document.activeElement?.tagName !== 'SELECT') load(true); }, 60000);
+setInterval(() => { if (document.visibilityState === 'visible' && S.st && !S.modal && !['SELECT', 'INPUT'].includes(document.activeElement?.tagName)) load(true); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.st) load(true); });
 
 // Quitar ?obs=… de la barra de direcciones (ya está guardado)

@@ -47,11 +47,23 @@ function toast(msg, kind = '') {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = ''), 3200);
 }
 
+// Trastadas de la grada activas
+const stickerOf = id => (S.pranks || []).find(p => p.disguise === id && p.kind === 'pegatina')?.content;
+const bulosOf = id => (S.pranks || []).filter(p => p.disguise === id && p.kind === 'bulo');
+
 function art(id, cls = '') {
   const d = disfraz(id);
+  const st = stickerOf(id);
+  const sticker = st ? `<i class="sticker">${esc(st)}</i>` : '';
   return d.img
-    ? `<div class="art ${cls}" style="--bg:${d.bg}"><img src="${esc(d.img)}" alt="${esc(d.name)}"></div>`
-    : `<div class="art ${cls}" style="--bg:${d.bg}" aria-label="${esc(d.name)}"><span>${d.e}</span></div>`;
+    ? `<div class="art ${cls}" style="--bg:${d.bg}"><img src="${esc(d.img)}" alt="${esc(d.name)}">${sticker}</div>`
+    : `<div class="art ${cls}" style="--bg:${d.bg}" aria-label="${esc(d.name)}"><span>${d.e}</span>${sticker}</div>`;
+}
+function bulosCard() {
+  const list = (S.pranks || []).filter(p => p.kind === 'bulo');
+  if (!list.length) return '';
+  return `<div class="card bulos"><h3>📢 Bulos de la grada</h3><p class="small muted">Lo dicen los que miran desde fuera. Pueden ser verdad… o no.</p>
+    ${list.map(b => `<div class="line" data-act="ficha" data-id="${b.disguise}">${art(b.disguise, 'xs')}<span>«${esc(b.content)}»</span></div>`).join('')}</div>`;
 }
 function host(cls = '') {
   return HOST.img
@@ -79,8 +91,8 @@ function figure(name, cls = '') {
 // ───────── Carga de datos ─────────
 async function load({ quiet = false } = {}) {
   try {
-    const [pub, st] = await Promise.all([api.pub(), getToken() ? api.state() : Promise.resolve(null)]);
-    S.pub = pub; S.st = st;
+    const [pub, st, pranks] = await Promise.all([api.pub(), getToken() ? api.state() : Promise.resolve(null), api.pranks().catch(() => [])]);
+    S.pub = pub; S.st = st; S.pranks = pranks || [];
     if (st && !st.me.disguise) S.pickInfo = await api.pickInfo();
     if (st) {
       if (!st.me.disguise) { if (!['pickOwn', 'pickTarget'].includes(S.view)) S.view = 'pickOwn'; }
@@ -231,6 +243,9 @@ function hoy() {
   const mood = final ? 'final' : waiting.length ? 'waiting' : !S.st.rounds.length ? 'before' : pend.length ? 'pending' : reveal ? 'revealed' : 'done';
   html += hostSays(esc(pickLine(HOST_SAYS[mood])));
 
+  const mine = (S.pranks || []).filter(p => p.disguise === me.disguise);
+  if (mine.length && !final) html += `<div class="card warn"><h3>👀 La grada te ha hecho una trastada</h3>${mine.map(p => p.kind === 'pegatina'
+    ? `<p>Tu disfraz lleva un <b>${esc(p.content)}</b> encima hasta mañana.</p>` : `<p>Han soltado un bulo sobre ti: «${esc(p.content)}»</p>`).join('')}<p class="small muted">No se sabe quién ha sido. Ni lo sabrás.</p></div>`;
   if (final) html += `<div class="card glow" data-tab="final"><h3>🎭 La gran revelación está abierta</h3><p>Toca para ver quién era cada disfraz.</p></div>`;
 
   html += `<div class="card duo">
@@ -317,7 +332,7 @@ function muro() {
   const { rounds, me } = S.st;
   const strip = `<div class="strip">${DISFRACES.map(d => `<button class="mini" data-act="ficha" data-id="${d.id}">
     ${art(d.id, 'sm')}${d.id === me.target ? '<i>🎁</i>' : d.id === me.disguise ? '<i>tú</i>' : ''}</button>`).join('')}</div>
-    <p class="small muted center">Toca un disfraz para ver su ficha con todas sus pistas. 🎁 = tu personaje.</p>`;
+    <p class="small muted center">Toca un disfraz para ver su ficha con todas sus pistas. 🎁 = tu personaje.</p>` + bulosCard();
   if (!rounds.length) return strip + `<div class="card center"><p>Todavía no hay pistas. La primera ronda llega el <b>${esc(fmtWhen(S.st.next_round?.opens_at || '2026-12-11T20:00:00Z'))}</b>.</p></div>`;
   return strip + [...rounds].reverse().map(r => `<div class="card"><p class="eyebrow">Ronda ${r.id} · ${esc(fmtDay(r.opens_at))}</p><h3 class="q">${esc(r.prompt)}</h3>
     ${r.answers ? (r.answers.length ? r.answers.map(a => answerHTML(r, a)).join('') : '<p class="muted">Nadie ha contestado todavía.</p>')
@@ -333,6 +348,7 @@ function fichaHTML(id) {
   return `<div class="ficha">${art(id, 'lg')}<h2>${esc(d.name)}</h2><p class="muted">${esc(d.line)}</p>
     ${id === me.target ? '<p class="tag">🎁 Es tu personaje</p>' : id === me.disguise ? '<p class="tag">🎭 Eres tú</p>' : ''}
     ${det ? `<p class="tag ok">🕵️ Ya ha descubierto a quién regala</p>` : ''}
+    ${bulosOf(id).map(b => `<p class="bulo">📢 Bulo de la grada: «${esc(b.content)}»</p>`).join('')}
     ${items.length ? items.map(({ r, a, locked }) => `<div class="fitem"><small>Ronda ${r.id} · ${esc(r.title)}</small>
       ${locked ? '<p class="locked small">🔒 Contesta esta ronda para verla</p>' : answerHTML(r, a, { withArt: false })}</div>`).join('')
       : '<p class="muted">Sin pistas todavía.</p>'}</div>`;
