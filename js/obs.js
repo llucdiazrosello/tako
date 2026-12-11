@@ -181,10 +181,10 @@ const PK = {
   susurro: { e: '🔔', l: 'Susurro', help: 'Una notificación anónima directa a su móvil. Solo la ve él.' },
 };
 function trastadas() {
-  const { used_today, mine } = S.pinfo || { used_today: false, mine: [] };
+  const { used_today, left_today = 4, mine } = S.pinfo || { used_today: false, left_today: 4, mine: [] };
   const pk = S.pk;
-  let html = says('Una trastada al día a cualquier disfraz. Nadie sabrá que has sido tú. Tú tampoco sabrás a quién se la haces. 😈');
-  if (used_today) html += `<div class="card center"><p>Ya has hecho tu trastada de hoy. Mañana más.</p></div>`;
+  let html = says(`Tienes <b>${left_today} de 4</b> trastadas hoy, a repartir como quieras. Nadie sabrá que has sido tú. Tú tampoco sabrás a quién se la haces. 😈`);
+  if (used_today) html += `<div class="card center"><p>Ya has hecho tus 4 trastadas de hoy. Mañana más.</p></div>`;
   else html += `<div class="card"><h3>1. ¿Qué trastada?</h3>
     <div class="pk-kinds">${Object.entries(PK).map(([k, v]) => `<button class="${pk.kind === k ? 'on' : ''}" data-act="pk-kind" data-k="${k}"><span>${v.e}</span>${v.l}</button>`).join('')}</div>
     <p class="small muted">${PK[pk.kind].help}</p>
