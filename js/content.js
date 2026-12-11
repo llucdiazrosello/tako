@@ -75,3 +75,7 @@ export const ESPERA = [
   'Alguien todavía no ha abierto el enlace. Sospechamos de Luis.',
   'Aún faltan figuras. La cuota de que Luis entre hoy está a 7 €.',
 ];
+
+// Observadores (la grada): nombre → muñeco
+export const OBSERVADORES = { 'Joan Marc': 'joanmarc', 'David': 'david', 'Trapo': 'trapo', 'Simón': 'simon', 'Graells': 'graells', 'Servat': 'servat', 'Laurenz': 'laurenz', 'Sean': 'sean' };
+export const obsImg = name => OBSERVADORES[name] ? `img/obs/${OBSERVADORES[name]}.webp` : null;

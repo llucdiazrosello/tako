@@ -281,3 +281,13 @@ select:focus { border-color: var(--maiz); outline: none; }
 .pk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
 .pk-grid button { background: none; border: 2px solid transparent; border-radius: 16px; padding: 2px; cursor: pointer; }
 .pk-grid button.on { border-color: var(--maiz); }
+
+/* Chat grupal */
+.seg.three { grid-template-columns: repeat(3, 1fr); }
+.seg.three button { font-size: .78rem; padding: 9px 4px; }
+.msg.gm { max-width: 86%; }
+.gauthor { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 800; color: var(--maiz); margin-bottom: 3px; }
+.gauthor .art.xs, .gauthor .face.xs { width: 24px; margin: 0; }
+.msg.me .gauthor { color: #fff; }
+.msg.grada { background: #1f2a1a; border: 1px solid #3c5a2a; }
+.msg.grada .gauthor { color: var(--lima); }

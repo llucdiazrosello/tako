@@ -1,6 +1,6 @@
 // Operación Tako — app principal
 import { api, getToken, setToken } from './api.js';
-import { APP_NAME, DISFRACES, disfraz, JUGADORES, jugador, TUTORIAL, PUNTOS_LABEL, CARTA_CAMPOS, ESPERA, HOST, HOST_SAYS } from './content.js';
+import { APP_NAME, DISFRACES, disfraz, JUGADORES, jugador, TUTORIAL, PUNTOS_LABEL, CARTA_CAMPOS, ESPERA, HOST, HOST_SAYS, obsImg } from './content.js';
 import { startRecording, stopRecording, isRecording, disguiseVoice, playAudio, stopAudio, compressPhoto,
          subscribePush, isIOS, isStandalone, pushSupported } from './media.js';
 
@@ -18,7 +18,8 @@ const S = {
   photo: { round: null, url: null },
   draft: {},                // borradores de puntos/texto por ronda
   media: {},                // audios/fotos descargados por id de respuesta
-  chatSide: 'out',          // out (a quien regalo) | in (quien me regala)
+  chatSide: 'group',        // group (chat grupal) | out (a quien regalo) | in (quien me regala)
+  group: [],
   revealIdx: 0, revealOpen: false,
   modal: null,              // { kind, ... }
   busy: false,
@@ -93,6 +94,7 @@ async function load({ quiet = false } = {}) {
   try {
     const [pub, st, pranks] = await Promise.all([api.pub(), getToken() ? api.state() : Promise.resolve(null), api.pranks().catch(() => [])]);
     S.pub = pub; S.st = st; S.pranks = pranks || [];
+    if (st) S.group = await api.group().catch(() => S.group);
     if (st && !st.me.disguise) S.pickInfo = await api.pickInfo();
     if (st) {
       if (!st.me.disguise) { if (!['pickOwn', 'pickTarget'].includes(S.view)) S.view = 'pickOwn'; }
@@ -361,25 +363,44 @@ const seenKey = side => `tako.seen.${side}`;
 function unreadChat() {
   if (!S.st) return 0;
   const count = (list, side) => list.filter(m => !m.mine && m.id > Number(localStorage.getItem(seenKey(side)) || 0)).length;
-  return count(S.st.chat_out, 'out') + count(S.st.chat_in, 'in');
+  return count(S.st.chat_out, 'out') + count(S.st.chat_in, 'in') + count(S.group || [], 'group');
 }
+const chatList = side => side === 'group' ? (S.group || []) : side === 'out' ? S.st.chat_out : S.st.chat_in;
 function markChatSeen() {
-  const list = S.chatSide === 'out' ? S.st.chat_out : S.st.chat_in;
+  const list = chatList(S.chatSide);
   const last = list.at(-1);
   if (last) localStorage.setItem(seenKey(S.chatSide), String(last.id));
   $tabs.innerHTML = tabsHTML();
 }
 
+function groupMsgHTML(m) {
+  const who = m.kind === 'player'
+    ? `${art(m.disguise, 'xs')}<span>${esc(disfraz(m.disguise).name)}</span>`
+    : `${obsImg(m.obs) ? `<div class="face xs"><img src="${esc(obsImg(m.obs))}" alt=""></div>` : '👀'}<span>👀 Grada · ${esc(m.obs)}</span>`;
+  return `<div class="msg gm ${m.mine ? 'me' : ''} ${m.kind === 'obs' ? 'grada' : ''}"><div class="gauthor">${who}</div><p>${esc(m.body)}</p><small>${esc(fmtDay(m.at))} ${esc(fmtTime(m.at))}</small></div>`;
+}
+function groupThreadHTML() {
+  return S.group.length ? S.group.map(groupMsgHTML).join('') : '<p class="muted center small">Nadie ha dicho nada todavía. Rompe el hielo… sin delatarte.</p>';
+}
+
 function chat() {
   const { me, chat_out, chat_in, final } = S.st;
   const side = S.chatSide;
+  const segs = `<div class="seg three">
+      <button class="${side === 'group' ? 'on' : ''}" data-act="chat-side" data-side="group">🌮 Grupo</button>
+      <button class="${side === 'out' ? 'on' : ''}" data-act="chat-side" data-side="out">🎁 Regalo a</button>
+      <button class="${side === 'in' ? 'on' : ''}" data-act="chat-side" data-side="in">🎭 Me regala</button>
+    </div>`;
+  if (side === 'group') return segs + `<div class="card chatbox">
+      <div class="chathead">🌮 Chat del Tako</div>
+      <p class="small muted">Todos los jugadores (con su disfraz, nunca con su nombre) y la grada. Escribe como <b>${esc(disfraz(me.disguise).name)}</b>… y cuidado, que te delatas.</p>
+      <div class="thread" id="group-thread">${groupThreadHTML()}</div>
+      <form class="send" data-form="chat"><input name="t" maxlength="300" autocomplete="off" placeholder="Escribe al grupo…" required><button class="btn">➤</button></form>
+    </div>`;
   const list = side === 'out' ? chat_out : chat_in;
   const other = side === 'out' ? `${art(me.target, 'xs')} ${esc(disfraz(me.target).name)}` : '🎁 Tu Amigo Invisible';
   const canWrite = !final && (side === 'out' || chat_in.some(m => !m.mine));
-  return `<div class="seg">
-      <button class="${side === 'out' ? 'on' : ''}" data-act="chat-side" data-side="out">🎁 A quien regalo</button>
-      <button class="${side === 'in' ? 'on' : ''}" data-act="chat-side" data-side="in">🎭 Quien me regala</button>
-    </div>
+  return segs + `
     <div class="card chatbox">
       <div class="chathead">${other}</div>
       <p class="small muted">${side === 'out'
@@ -685,7 +706,10 @@ document.addEventListener('submit', async e => {
       const body = data.t.trim();
       if (!body) return;
       return busy(async () => {
-        try { await api.send(S.chatSide === 'out' ? 'target' : 'gifter', body); f.reset(); await load({ quiet: true }); }
+        try {
+          if (S.chatSide === 'group') { await api.groupSend(body); f.reset(); S.group = await api.group(); render(); }
+          else { await api.send(S.chatSide === 'out' ? 'target' : 'gifter', body); f.reset(); await load({ quiet: true }); }
+        }
         catch (err) { toast(err.message, 'err'); }
       });
     }
@@ -706,6 +730,20 @@ setInterval(() => {
 
 // Refrescar periódicamente y al volver a la app
 setInterval(() => { if (document.visibilityState === 'visible' && S.st && !typing() && !isRecording() && !S.busy) load({ quiet: true }); }, 30000);
+
+// Chat grupal: refresco rápido solo del hilo (sin repintar la pantalla, para no cortar lo que escribes)
+setInterval(async () => {
+  if (document.visibilityState !== 'visible' || !S.st?.me?.disguise) return;
+  try {
+    const g = await api.group();
+    const changed = g.length !== S.group.length || g.at(-1)?.id !== S.group.at(-1)?.id;
+    S.group = g;
+    if (!changed) return;
+    const box = document.getElementById('group-thread');
+    if (box) { box.innerHTML = groupThreadHTML(); box.scrollTop = box.scrollHeight; markChatSeen(); }
+    else $tabs.innerHTML = tabsHTML();
+  } catch {}
+}, 8000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.st) load({ quiet: true }); });
 
 if ('serviceWorker' in navigator) {

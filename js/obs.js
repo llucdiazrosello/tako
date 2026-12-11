@@ -13,7 +13,7 @@ const code = () => localStorage.getItem(CODE_KEY);
 const token = () => localStorage.getItem(TOKEN_KEY);
 
 const S = { pub: null, st: null, tab: 'pistas', login: null, modal: null, media: {}, busy: false, revealIdx: 0, revealOpen: false,
-  pranks: [], pinfo: null, pk: { kind: 'bulo', disguise: null, sticker: '🤡', text: '' } };
+  pranks: [], pinfo: null, group: [], pk: { kind: 'bulo', disguise: null, sticker: '🤡', text: '' } };
 
 const api = {
   pub: () => rpc('tk_obs_public', { p_code: code() }),
@@ -22,6 +22,8 @@ const api = {
   media: id => rpc('tk_obs_media', { p_token: token(), p_answer: id }),
   guess: (disguise, name) => rpc('tk_obs_guess', { p_token: token(), p_disguise: disguise, p_name: name }),
   pranks: () => rpc('tk_pranks_public'),
+  group: () => rpc('tk_obs_group_list', { p_token: token() }),
+  groupSend: body => rpc('tk_obs_group_send', { p_token: token(), p_body: body }),
   prankInfo: () => rpc('tk_obs_prank_info', { p_token: token() }),
   prank: (disguise, kind, content) => rpc('tk_obs_prank', { p_token: token(), p_disguise: disguise, p_kind: kind, p_content: content }),
 };
@@ -67,7 +69,7 @@ const gifterOf = d => S.st.links.find(l => l.target === d);
 // ───────── Datos ─────────
 async function load(quiet = false) {
   try {
-    if (token()) [S.st, S.pranks, S.pinfo] = await Promise.all([api.state(), api.pranks(), api.prankInfo()]);
+    if (token()) [S.st, S.pranks, S.pinfo, S.group] = await Promise.all([api.state(), api.pranks(), api.prankInfo(), api.group()]);
     else S.pub = await api.pub();
   } catch (e) {
     if (e.session) { localStorage.removeItem(TOKEN_KEY); S.st = null; return load(quiet); }
@@ -85,9 +87,13 @@ function render() {
     ...(S.st.final ? [{ id: 'final', e: '🎉', l: 'Revelación' }] : []),
     { id: 'pistas', e: '🧱', l: 'Pistas' }, { id: 'mapa', e: '🎁', l: 'Quién a quién' }, { id: 'porra', e: '🎯', l: 'Porra' },
     ...(S.st.final ? [] : [{ id: 'trastadas', e: '😈', l: 'Trastadas' }]),
+    { id: 'grupo', e: '💬', l: 'Grupo' },
   ];
-  $tabs.innerHTML = tabs.map(t => `<button class="tab ${S.tab === t.id ? 'on' : ''}" data-tab="${t.id}"><span>${t.e}</span>${t.l}</button>`).join('');
-  const views = { pistas, mapa, porra, trastadas, final: finalView };
+  const unread = S.tab === 'grupo' ? 0 : S.group.filter(m => !m.mine && m.id > Number(localStorage.getItem('tako.obs.seen') || 0)).length;
+  if (S.tab === 'grupo' && S.group.length) localStorage.setItem('tako.obs.seen', String(S.group.at(-1).id));
+  $tabs.innerHTML = tabs.map(t => `<button class="tab ${S.tab === t.id ? 'on' : ''}" data-tab="${t.id}"><span>${t.e}</span>${t.l}${t.id === 'grupo' && unread ? `<i class="badge">${unread}</i>` : ''}</button>`).join('');
+  const views = { pistas, mapa, porra, trastadas, grupo, final: finalView };
+  setTimeout(() => { const b = document.getElementById('group-thread'); if (b) b.scrollTop = b.scrollHeight; }, 0);
   $app.innerHTML = `<header class="top">${obsFace(S.st.me.name, 'xs')}<div><small>👀 Modo observador</small><b>${esc(S.st.me.name)}</b></div>
     <button class="icon" data-act="refresh" aria-label="Actualizar">↻</button></header>${(views[S.tab] || pistas)()}`;
   renderModal();
@@ -173,6 +179,20 @@ function porra() {
           <option value="">¿?</option>${opts.map(n => `<option ${v === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}
         </select>${v && used[v] > 1 ? '<i title="Repetido">⚠️</i>' : ''}</div>`;
     }).join('')}</div><p class="small muted center">⚠️ = has puesto el mismo nombre en dos disfraces.</p>`;
+}
+
+function groupMsgHTML(m) {
+  const who = m.kind === 'player'
+    ? `${art(m.disguise, 'xs')}<span>${esc(disfraz(m.disguise).name)}</span>`
+    : `${obsFace(m.obs, 'xs')}<span>👀 Grada · ${esc(m.obs)}</span>`;
+  return `<div class="msg gm ${m.mine ? 'me' : ''} ${m.kind === 'obs' ? 'grada' : ''}"><div class="gauthor">${who}</div><p>${esc(m.body)}</p><small>${esc(fmtDay(m.at))}</small></div>`;
+}
+const groupThreadHTML = () => S.group.length ? S.group.map(groupMsgHTML).join('') : '<p class="muted center small">Nadie ha dicho nada todavía.</p>';
+function grupo() {
+  return `<div class="card chatbox"><div class="chathead">🌮 Chat del Tako</div>
+    <p class="small muted">Aquí escriben los jugadores (con su disfraz) y la grada. Tú sales como <b>👀 Grada · ${esc(S.st.me.name)}</b>. Ni una pista de quién regala a quién, que te conozco.</p>
+    <div class="thread" id="group-thread">${groupThreadHTML()}</div>
+    <form class="send" data-form="group"><input name="t" maxlength="300" autocomplete="off" placeholder="Escribe al grupo…" required><button class="btn">➤</button></form></div>`;
 }
 
 const PK = {
@@ -289,6 +309,15 @@ document.addEventListener('change', async e => {
 });
 
 document.addEventListener('submit', async e => {
+  const g = e.target.closest('form[data-form="group"]');
+  if (g) {
+    e.preventDefault();
+    const body = new FormData(g).get('t').trim();
+    if (!body) return;
+    try { await api.groupSend(body); g.reset(); S.group = await api.group(); const b = document.getElementById('group-thread'); if (b) { b.innerHTML = groupThreadHTML(); b.scrollTop = b.scrollHeight; } }
+    catch (err) { toast(err.message, 'err'); }
+    return;
+  }
   const f = e.target.closest('form[data-form="login"]');
   if (!f) return;
   e.preventDefault();
@@ -302,6 +331,20 @@ document.addEventListener('submit', async e => {
 });
 
 setInterval(() => { if (document.visibilityState === 'visible' && S.st && !S.modal && !['SELECT', 'INPUT'].includes(document.activeElement?.tagName)) load(true); }, 60000);
+
+// Chat grupal: refresco rápido del hilo sin repintar
+setInterval(async () => {
+  if (document.visibilityState !== 'visible' || !S.st) return;
+  try {
+    const g = await api.group();
+    const changed = g.length !== S.group.length || g.at(-1)?.id !== S.group.at(-1)?.id;
+    S.group = g;
+    if (!changed) return;
+    const b = document.getElementById('group-thread');
+    if (b) { b.innerHTML = groupThreadHTML(); b.scrollTop = b.scrollHeight; localStorage.setItem('tako.obs.seen', String(g.at(-1)?.id || 0)); }
+    else if (!['SELECT', 'INPUT'].includes(document.activeElement?.tagName)) render();
+  } catch {}
+}, 8000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.st) load(true); });
 
 // Quitar ?obs=… de la barra de direcciones (ya está guardado)
