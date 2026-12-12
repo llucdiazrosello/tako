@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Setup 3D de render</title>
+<meta name="claude:search" content="Maqueta 3D interactiva de una habitación de 3 por 3 metros y 5 metros de altura con un escritorio, dos monitores y dos opciones de equipo intercambiables, Mac Studio o PC con RTX, y un presupuesto: al tocar cada equipo o monitor aparece su precio. Se puede girar, hacer zoom y cambiar de vista: planta, desde la silla o hacia la ventana. Incluye estanterías, armario, ventana alta, puerta y una zona de cables. Parecido a un planificador de interiores o a un render de home office.">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe6ec;font:15px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
+#c{display:block;width:100%;height:100%;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#info{position:fixed;top:12px;left:12px;max-width:min(330px,calc(100% - 24px));background:rgba(255,255,255,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px;padding:12px 14px;color:#1c1c1e;box-shadow:0 4px 20px rgba(0,0,0,.14);font-size:13px}
+#info h1{font-size:16px;margin:0 0 2px;line-height:1.2}
+#info p{margin:0 0 6px;color:#48484a}
+#info summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center}
+#info ul{margin:4px 0 0;padding-left:18px}
+#info li{margin:2px 0}
+.ui{position:fixed;left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none}
+.ui button{pointer-events:auto;border:0;border-radius:999px;min-height:44px;padding:0 15px;background:rgba(22,24,28,.84);color:#fff;font:600 14px -apple-system,system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}
+.ui button.on{background:#0a84ff}
+.ui button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#budget{margin:4px 0 6px;font-size:13px}
+#budget .bt{font-weight:700;margin-bottom:2px}
+#budget ul{list-style:none;margin:0;padding:0}
+#budget li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #e3e3e6;cursor:pointer}
+#budget .tot{display:flex;justify-content:space-between;padding-top:6px;font-size:16px;font-weight:800}
+#budget .tot b{color:#0a84ff}
+#info{max-height:calc(100% - 140px);overflow:auto}
+#pop{position:fixed;left:12px;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 168px);max-width:420px;margin:0 auto;background:#fff;color:#1c1c1e;border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-size:14px}
+#pop h2{margin:0 30px 4px 0;font-size:17px;line-height:1.2}
+#pop p{margin:4px 0}
+#pop .sp{color:#48484a}
+#pop .pr{font-size:20px;font-weight:800;color:#0a84ff}
+#pop .sh{font-size:13px;color:#48484a}
+#pop .nt{font-size:13px}
+#pop-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;font-size:26px;color:#636366;cursor:pointer}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#48484a;font-weight:600;pointer-events:none}
+</style>
+<div id="load">Cargando habitación 3D…</div>
+<canvas id="c"></canvas>
+<div id="info">
+  <h1>Setup de render · presupuesto</h1>
+  <p>Habitación de 3 × 3 m y 5 m de alto. Arrastra para girar y pellizca para hacer zoom. <b>Toca el ordenador o un monitor para ver su precio.</b></p>
+  <div id="budget"></div>
+  <details>
+    <summary>Distribución</summary>
+    <ul>
+      <li><b>Izquierda:</b> estanterías abiertas de 2,8 m de alto.</li>
+      <li><b>Detrás de la silla, izquierda:</b> armario de 2 puertas con altillo.</li>
+      <li><b>Detrás de la silla, derecha:</b> ventana desde 1 m hasta el techo (5 m).</li>
+      <li><b>Pared derecha, junto a la ventana:</b> puerta.</li>
+      <li><b>Contra la pared del fondo:</b> escritorio 150 × 75 cm con 2 monitores.</li>
+      <li><b>Derecha del escritorio:</b> zona de cables: rack con SAI, switch, router, NAS, regleta y panel perforado.</li>
+    </ul>
+  </details>
+</div>
+<div id="pop" hidden><button id="pop-x" aria-label="Cerrar">×</button><h2></h2><p class="sp"></p><p class="pr"></p><p class="sh"></p><p class="nt"></p></div>
+<div class="ui">
+  <button id="b-persp" class="on">Vista 3D</button>
+  <button id="b-plan">Planta</button>
+  <button id="b-silla">Desde la silla</button>
+  <button id="b-ventana">Ventana</button>
+  <button id="b-lab" class="on">Etiquetas</button>
+  <button id="b-mac" class="on">Mac Studio</button>
+  <button id="b-pc">PC RTX</button>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const H=5;
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe6ec);
+const camera=new THREE.PerspectiveCamera(50,1,0.05,100);
+camera.position.set(3.3,4.4,3.8);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(-0.1,1.0,-0.6);controls.enableDamping=true;controls.maxDistance=14;controls.minDistance=0.3;
+
+// seeded random
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+
+const mat=(color,o={})=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.7,metalness:0},o));
+function box(w,h,d,m,x,y,z,parent=scene,shadow=true){const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.position.set(x,y,z);g.castShadow=shadow;g.receiveShadow=true;parent.add(g);return g;}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
+
+// ---------- materials
+const wallM=mat(0xefebe5,{roughness:.95});
+const trimM=mat(0xffffff,{roughness:.6});
+const oakM=mat(0xc08f5e,{roughness:.55});
+const walnutM=mat(0x6b4a2f,{roughness:.45});
+const blackM=mat(0x1d1e21,{roughness:.5,metalness:.4});
+const aluM=mat(0xc9ccd1,{roughness:.32,metalness:.75});
+const darkAluM=mat(0x4a4d52,{roughness:.35,metalness:.7});
+const whiteFurnM=mat(0xf4f2ee,{roughness:.55});
+const frameM=mat(0x2b2d31,{roughness:.4,metalness:.5});
+const doorM=mat(0xd2ad84,{roughness:.5});
+
+// ---------- floor
+const floorTex=canvasTex(512,512,(x,w,h)=>{const n=8;for(let i=0;i<n;i++){let y=0;while(y<h){const L=120+rnd()*220;const v=Math.floor(rnd()*22);x.fillStyle=`rgb(${150+v},${112+v},${78+v})`;x.fillRect(i*w/n,y,w/n,L);x.fillStyle='rgba(60,40,20,.35)';x.fillRect(i*w/n,y,w/n,2);y+=L;}x.fillStyle='rgba(60,40,20,.35)';x.fillRect(i*w/n,0,2,h);}});
+floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(1.6,1.6);
+box(3.2,0.05,3.2,mat(0xffffff,{map:floorTex,roughness:.55}),0,-0.025,0);
+
+// ---------- walls (auto-hidden when they block the view)
+const walls=[];const T=0.1;
+function wallGroup(n,p){const g=new THREE.Group();scene.add(g);walls.push({g,n:new THREE.Vector3(...n),p:new THREE.Vector3(...p)});return g;}
+let g=wallGroup([1,0,0],[-1.5,0,0]);box(T,H,3.2,wallM,-1.5-T/2,H/2,0,g);
+g=wallGroup([0,-1,0],[0,H,0]);box(3.2,T,3.2,wallM,0,H+T/2,0,g);
+// back wall (plain, behind the monitors)
+const back=wallGroup([0,0,1],[0,0,-1.5]);box(3.2,H,T,wallM,0,H/2,-1.5-T/2,back);
+// front wall (behind the chair) with window x 0.1..1.4, y 1..5
+const fw=wallGroup([0,0,-1],[0,0,1.5]);
+box(1.7,H,T,wallM,-0.75,H/2,1.5+T/2,fw);
+box(0.2,H,T,wallM,1.5,H/2,1.5+T/2,fw);
+box(1.3,1,T,wallM,0.75,0.5,1.5+T/2,fw);
+const wz=1.5+T/2;
+[[0.125,3],[1.375,3],[0.75,3]].forEach(([x,y])=>box(0.05,4,0.12,frameM,x,y,wz,fw));
+[1.025,2.33,3.67,4.975].forEach(y=>box(1.3,0.05,0.12,frameM,0.75,y,wz,fw));
+const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.3,4),new THREE.MeshStandardMaterial({color:0xcfeaff,transparent:true,opacity:.14,roughness:.05,metalness:.1,depthWrite:false,side:THREE.DoubleSide}));
+glass.position.set(0.75,3,wz);fw.add(glass);
+box(1.42,0.04,0.24,trimM,0.75,1.0,1.43,fw); // sill
+const pot=new THREE.Mesh(new THREE.CylinderGeometry(.06,.05,.12,16),mat(0xd9d3c7));pot.position.set(1.15,1.08,1.42);pot.castShadow=true;fw.add(pot);
+const leaves=new THREE.Mesh(new THREE.IcosahedronGeometry(.12,1),mat(0x4f7d4a,{roughness:.8,flatShading:true}));leaves.position.set(1.15,1.24,1.42);leaves.castShadow=true;fw.add(leaves);
+
+// right wall with door at z -1.4..-0.5, h 2.1
+const right=wallGroup([-1,0,0],[1.5,0,0]);
+box(T,H,0.2,wallM,1.5+T/2,H/2,1.5,right);
+box(T,H,2.1,wallM,1.5+T/2,H/2,-0.55,right);
+box(T,2.9,0.9,wallM,1.5+T/2,3.55,0.95,right);
+box(0.04,2.09,0.88,doorM,1.52,1.045,0.95,right);
+[1.43,0.47].forEach(z=>box(0.025,2.16,0.06,trimM,1.488,1.08,z,right));
+box(0.025,0.06,1.02,trimM,1.488,2.13,0.95,right);
+box(0.06,0.02,0.13,aluM,1.47,1.0,0.6,right);
+box(0.02,0.07,0.04,aluM,1.495,1.0,0.55,right);
+// skirting
+[[0,-1.49,3,0.012],[0,1.49,3,0.012]].forEach(()=>{});
+
+// ---------- outside backdrop (sky + skyline)
+const sky=canvasTex(1024,512,(x,w,h)=>{const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#6fa9e0');gr.addColorStop(.7,'#cfe3f2');gr.addColorStop(1,'#f3e9d8');x.fillStyle=gr;x.fillRect(0,0,w,h);
+  x.fillStyle='#9fb2c2';let X=0;while(X<w){const bw=30+rnd()*70,bh=60+rnd()*140;x.fillRect(X,h-bh,bw,bh);X+=bw+2;}
+  x.fillStyle='#7f93a5';X=0;while(X<w){const bw=40+rnd()*80,bh=30+rnd()*90;x.fillRect(X,h-bh,bw,bh);X+=bw+4;}});
+const bd=new THREE.Mesh(new THREE.PlaneGeometry(40,20),new THREE.MeshBasicMaterial({map:sky,toneMapped:false}));bd.position.set(-2,5,12);bd.rotation.y=Math.PI;scene.add(bd);
+
+// ---------- shelves on left wall
+const sh=new THREE.Group();scene.add(sh);
+const shX=-1.5+0.175, z0=-1.45, z1=0.85, zc=(z0+z1)/2, len=z1-z0;
+[z0+0.0125,zc,z1-0.0125].forEach(z=>box(0.35,2.8,0.025,blackM,shX,1.4,z,sh));
+const shelfYs=[0.03,0.48,0.93,1.38,1.83,2.28,2.78];
+shelfYs.forEach(y=>box(0.35,0.025,len,oakM,shX,y,zc,sh));
+const bookCols=[0x8c2f39,0x2f4858,0xd9a441,0x3a6b4f,0xe6e1d3,0x1f2a44,0xb5543c,0x6d597a,0x4b4b4b,0xf0ece2];
+const bookMs=bookCols.map(c=>mat(c,{roughness:.8}));
+shelfYs.slice(0,6).forEach(y=>{
+  const top=y+0.0125;
+  [[z0+0.03,zc-0.015],[zc+0.015,z1-0.03]].forEach(([a,b])=>{
+    const stop=a+(b-a)*(0.55+rnd()*0.45);let z=a;
+    if(rnd()<0.35){z+=0.15+rnd()*0.2;}
+    while(z<stop){
+      if(rnd()<0.08){ // deco: box or plant
+        if(rnd()<0.5){box(0.24,0.16,0.22,mat(0xd8cdb8),shX,top+0.08,z+0.12,sh,false);}
+        else{const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.05,.11,14),mat(0xeeeeee));p.position.set(shX,top+0.055,z+0.08);sh.add(p);const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.09,1),mat(0x5b8a52,{flatShading:true}));l.position.set(shX,top+0.17,z+0.08);sh.add(l);}
+        z+=0.26;continue;}
+      const w=0.02+rnd()*0.03,h=0.18+rnd()*0.15,d=0.19+rnd()*0.06;
+      if(z+w>b)break;
+      box(d,h,w,bookMs[Math.floor(rnd()*bookMs.length)],-1.5+d/2+0.02,top+h/2,z+w/2,sh,false);
+      z+=w+0.002;}
+  });
+});
+
+// ---------- wardrobe back-left (behind desk)
+const wd=new THREE.Group();scene.add(wd);
+box(1.1,2.4,0.6,whiteFurnM,-0.95,1.2,1.2,wd);
+box(1.1,0.75,0.6,whiteFurnM,-0.95,2.8,1.2,wd);
+[-1.2225,-0.6775].forEach(x=>{box(0.54,2.3,0.02,whiteFurnM,x,1.22,0.895,wd);box(0.54,0.7,0.02,whiteFurnM,x,2.8,0.895,wd);});
+[-0.97,-0.93].forEach(x=>{box(0.015,0.4,0.025,darkAluM,x,1.15,0.875,wd);box(0.015,0.12,0.025,darkAluM,x,2.62,0.875,wd);});
+box(1.1,0.06,0.02,mat(0xd8d4cc),-0.95,0.03,0.894,wd);
+
+// ---------- desk zone (moved together toward the back wall)
+const n0=scene.children.length;
+// ---------- rug
+box(1.7,0.012,1.3,mat(0x56606b,{roughness:1}),-0.1,0.006,0.55,scene,false);
+
+// ---------- desk
+const DY=0.76;
+box(1.5,0.04,0.75,walnutM,-0.1,DY-0.02,0.025);
+[-0.8,0.6].forEach(x=>{box(0.05,0.72,0.06,blackM,x,0.36,-0.3);box(0.05,0.72,0.06,blackM,x,0.36,0.35);box(0.05,0.04,0.65,blackM,x,0.02,0.025);box(0.05,0.04,0.65,blackM,x,0.69,0.025);});
+box(1.0,0.08,0.13,blackM,-0.1,0.62,-0.26); // cable tray under desk
+
+// screens
+const codeTex=canvasTex(1024,580,(x,w,h)=>{x.fillStyle='#1b1d23';x.fillRect(0,0,w,h);x.fillStyle='#24272f';x.fillRect(0,0,190,h);x.fillStyle='#2c2f38';x.fillRect(0,0,w,34);
+  ['#ff5f57','#febc2e','#28c840'].forEach((c,i)=>{x.fillStyle=c;x.beginPath();x.arc(20+i*22,17,7,0,7);x.fill();});
+  for(let i=0;i<18;i++){x.fillStyle='#5b6070';x.fillRect(20,60+i*26,60+rnd()*90,9);}
+  const cols=['#c678dd','#61afef','#98c379','#e5c07b','#abb2bf','#56b6c2'];
+  for(let i=0;i<22;i++){let X=220+(i%5?Math.floor(rnd()*3)*28:0);x.fillStyle='#4b5060';x.fillText?0:0;x.fillRect(205,56+i*23,14,8);
+    const parts=1+Math.floor(rnd()*4);for(let p=0;p<parts;p++){const L=30+rnd()*150;x.fillStyle=cols[Math.floor(rnd()*cols.length)];x.fillRect(X,54+i*23,L,11);X+=L+12;}}});
+const gpuTex=canvasTex(1024,580,(x,w,h)=>{x.fillStyle='#101216';x.fillRect(0,0,w,h);x.fillStyle='#e8eaed';x.font='600 30px system-ui,sans-serif';x.fillText('GPU · render en curso',40,60);
+  x.fillStyle='#8a8f98';x.font='20px system-ui,sans-serif';x.fillText('Mac mini 1 + Mac mini 2',40,92);
+  for(let i=0;i<24;i++){const v=0.35+rnd()*0.6;x.fillStyle=i%2?'#0a84ff':'#5e5ce6';x.fillRect(40+i*28,520-v*300,20,v*300);}
+  x.strokeStyle='#30d158';x.lineWidth=4;x.beginPath();for(let i=0;i<=40;i++){const X=740+i*6.5,Y=330-Math.sin(i/4)*60-rnd()*40;i?x.lineTo(X,Y):x.moveTo(X,Y);}x.stroke();
+  x.fillStyle='#30d158';x.font='700 64px system-ui,sans-serif';x.fillText('94%',760,470);x.fillStyle='#8a8f98';x.font='20px system-ui,sans-serif';x.fillText('uso GPU',764,505);});
+const monM=mat(0xc9ccd1,{roughness:.32,metalness:.75});
+function monitor(x,rot,tex){const m=new THREE.Group();m.position.set(x,DY,-0.2);m.rotation.y=rot;scene.add(m);
+  box(0.72,0.42,0.03,monM,0,0.4,0,m);
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(0.70,0.395),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));s.position.set(0,0.4,0.0156);m.add(s);
+  box(0.1,0.3,0.02,monM,0,0.17,-0.04,m);box(0.22,0.012,0.2,monM,0,0.006,-0.02,m);return m;}
+const mons=[monitor(-0.47,0.18,codeTex),monitor(0.27,-0.18,gpuTex)];
+const glow=new THREE.PointLight(0x6e7bff,0.6,1.6);glow.position.set(-0.1,1.15,-0.38);scene.add(glow);
+const scrLight=new THREE.PointLight(0xbfd4ff,0.35,1.4);scrLight.position.set(-0.1,1.1,0.15);scene.add(scrLight);
+
+// Mac minis
+const ledM=new THREE.MeshBasicMaterial({color:0xffffff});
+// ---- option A: Mac Studio M5 Max
+const macG=new THREE.Group();scene.add(macG);
+box(0.197,0.095,0.197,aluM,-0.7,DY+0.0475,0.0,macG);
+box(0.012,0.004,0.002,ledM,-0.63,DY+0.015,0.0995,macG,false);
+[-0.75,-0.73].forEach(x=>box(0.01,0.004,0.002,mat(0x222428),x,DY+0.03,0.0995,macG,false));
+box(0.17,0.002,0.17,darkAluM,-0.7,DY+0.0955,0.0,macG,false);
+// ---- option B: PC tower RTX (under desk, right)
+const pcG=new THREE.Group();pcG.visible=false;scene.add(pcG);
+const caseM=mat(0x141518,{roughness:.35,metalness:.55});
+box(0.23,0.48,0.46,caseM,0.42,0.245,0.0,pcG);
+const rgbTex=canvasTex(256,256,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#2a1a5e');g.addColorStop(.5,'#0b1a3a');g.addColorStop(1,'#0e3b2e');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.fillStyle='#202226';x.fillRect(30,120,190,40);x.fillStyle='#76b900';x.fillRect(30,156,190,4);
+  x.fillStyle='#2b2d31';x.fillRect(150,30,70,70);x.strokeStyle='#7c4dff';x.lineWidth=4;[60,128,196].forEach(y=>{x.beginPath();x.arc(238,y,14,0,7);x.stroke();});});
+const side=new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.44),new THREE.MeshBasicMaterial({map:rgbTex,toneMapped:false}));side.rotation.y=-Math.PI/2;side.position.set(0.3045,0.25,0.0);pcG.add(side);
+box(0.002,0.012,0.012,ledM,0.42,0.45,0.231,pcG,false);
+const rgb=new THREE.PointLight(0x7c4dff,0.5,0.9);rgb.position.set(0.2,0.3,0.0);pcG.add(rgb);
+// keyboard, trackpad, mug
+box(0.28,0.012,0.11,aluM,-0.1,DY+0.006,0.2);box(0.26,0.004,0.09,mat(0xf2f2f2),-0.1,DY+0.014,0.2,scene,false);
+box(0.16,0.008,0.115,aluM,0.17,DY+0.004,0.2);
+const mug=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.09,16),mat(0x2f4858));mug.position.set(0.45,DY+0.045,0.22);mug.castShadow=true;scene.add(mug);
+
+// chair
+const ch=new THREE.Group();ch.position.set(-0.1,0,0.85);scene.add(ch);
+const chairM=mat(0x2a2b2e,{roughness:.8});
+box(0.5,0.08,0.48,chairM,0,0.48,0,ch);
+const backr=box(0.48,0.62,0.06,chairM,0,0.86,0.25,ch);backr.rotation.x=-0.12;
+[-0.27,0.27].forEach(x=>{box(0.04,0.2,0.04,blackM,x,0.6,0.02,ch);box(0.06,0.025,0.26,blackM,x,0.7,0.02,ch);});
+const post=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.4,12),blackM);post.position.y=0.25;post.castShadow=true;ch.add(post);
+for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const arm=box(0.3,0.03,0.04,blackM,Math.cos(a)*0.15,0.07,Math.sin(a)*0.15,ch);arm.rotation.y=-a;const wh=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),blackM);wh.position.set(Math.cos(a)*0.3,0.03,Math.sin(a)*0.3);ch.add(wh);}
+
+// ---------- cable station (right of desk)
+const cs=new THREE.Group();scene.add(cs);
+[[0.87,-0.22],[0.87,0.27],[1.33,-0.22],[1.33,0.27]].forEach(([x,z])=>box(0.025,1.05,0.025,blackM,x,0.525,z,cs));
+[0.06,0.4,0.74,1.05].forEach(y=>box(0.48,0.02,0.51,blackM,1.1,y,0.025,cs));
+box(0.17,0.22,0.4,mat(0x2c2e33),0.98,0.18,0.025,cs); // UPS (SAI)
+box(0.02,0.012,0.012,new THREE.MeshBasicMaterial({color:0x30d158}),0.98,0.25,0.227,cs,false);
+box(0.2,0.24,0.24,mat(0x3a3c42),1.21,0.19,0.025,cs); // NAS
+[0.12,0.17,0.22].forEach(y=>box(0.16,0.035,0.004,mat(0x222428),1.21,y,0.147,cs,false));
+box(0.43,0.045,0.24,mat(0x34363b),1.1,0.4325,0.025,cs); // switch
+for(let i=0;i<8;i++)box(0.012,0.008,0.004,new THREE.MeshBasicMaterial({color:i%3?0x30d158:0xffb340}),0.93+i*0.045,0.445,0.147,cs,false);
+box(0.26,0.04,0.18,mat(0xf2f2f2),1.1,0.77,0.025,cs); // router
+box(0.4,0.04,0.06,mat(0xf4f4f4),1.1,1.08,-0.12,cs); // power strip
+const coilM=mat(0x111214,{roughness:.6});
+const coil=new THREE.Mesh(new THREE.TorusGeometry(.08,.012,8,24),coilM);coil.rotation.x=Math.PI/2;coil.position.set(1.12,1.075,0.12);cs.add(coil);
+// pegboard on right wall
+const pegTex=canvasTex(256,384,(x,w,h)=>{x.fillStyle='#d9c3a0';x.fillRect(0,0,w,h);x.fillStyle='#8a7458';for(let i=12;i<w;i+=22)for(let j=12;j<h;j+=22){x.beginPath();x.arc(i,j,3,0,7);x.fill();}});
+const peg=box(0.015,0.85,0.6,mat(0xffffff,{map:pegTex}),1.492,1.65,0.025,cs);
+[[1.85,-0.15],[1.85,0.15],[1.45,-0.12],[1.45,0.18]].forEach(([y,z])=>{box(0.08,0.01,0.01,aluM,1.45,y,z,cs,false);const c=new THREE.Mesh(new THREE.TorusGeometry(.07,.01,8,24),coilM);c.rotation.y=Math.PI/2;c.position.set(1.44,y-0.07,z);cs.add(c);});
+
+// cables from desk to station
+const cableM=mat(0x121315,{roughness:.6});
+function cable(pts,r=0.006){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const m=new THREE.Mesh(new THREE.TubeGeometry(c,60,r,6,false),cableM);scene.add(m);}
+cable([[-0.74,0.78,-0.115],[-0.74,0.77,-0.33],[-0.7,0.66,-0.3],[0.3,0.64,-0.29],[0.75,0.66,-0.2],[0.95,0.79,-0.05],[1.05,0.79,0.0]]);
+cable([[-0.66,0.78,-0.1],[-0.62,0.77,-0.34],[-0.4,0.66,-0.27],[0.75,0.65,-0.22],[0.92,0.46,-0.1],[1.0,0.45,-0.05]]);
+cable([[-0.47,0.95,-0.25],[-0.42,0.78,-0.35],[-0.3,0.65,-0.26],[0.7,0.63,-0.25],[0.95,0.3,-0.12],[0.98,0.28,-0.1]],0.005);
+cable([[0.27,0.95,-0.25],[0.25,0.78,-0.36],[0.2,0.65,-0.27],[0.72,0.62,-0.24],[0.96,0.22,-0.15],[0.99,0.2,-0.12]],0.005);
+
+// pendant lamp
+const cord=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,2.3,6),blackM);cord.position.set(-0.1,3.85,0.05);scene.add(cord);
+const shade=new THREE.Mesh(new THREE.CylinderGeometry(.05,.2,.22,24,1,true),mat(0x232427,{side:THREE.DoubleSide,metalness:.4,roughness:.4}));shade.position.set(-0.1,2.6,0.05);scene.add(shade);
+const bulb=new THREE.Mesh(new THREE.SphereGeometry(.04,12,10),new THREE.MeshBasicMaterial({color:0xfff1d6}));bulb.position.set(-0.1,2.53,0.05);scene.add(bulb);
+const lamp=new THREE.PointLight(0xffe2b8,0.9,6,1.6);lamp.position.set(-0.1,2.48,0.05);scene.add(lamp);
+
+const zone=new THREE.Group();zone.position.z=-1;scene.children.slice(n0).forEach(o=>zone.add(o));scene.add(zone);
+
+// ---------- lights
+scene.add(new THREE.HemisphereLight(0xffffff,0x8d7c6a,0.55));
+const sun=new THREE.DirectionalLight(0xfff1dd,1.7);sun.position.set(2.2,7.5,6);sun.target.position.set(0,0,-0.6);scene.add(sun,sun.target);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-5,right:5,top:6,bottom:-6,near:0.5,far:25});sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.02;
+const fill=new THREE.DirectionalLight(0xdfe8ff,0.25);fill.position.set(-3,4,-6);scene.add(fill);
+
+// ---------- labels
+const labels=new THREE.Group();scene.add(labels);
+function label(text,x,y,z,s=1){const f='600 44px -apple-system,system-ui,sans-serif';const c=document.createElement('canvas');let ctx=c.getContext('2d');ctx.font=f;const w=Math.ceil(ctx.measureText(text).width)+48;c.width=w;c.height=76;ctx=c.getContext('2d');
+  const r=36;ctx.fillStyle='rgba(20,22,26,.86)';ctx.beginPath();ctx.moveTo(r,2);ctx.arcTo(w-2,2,w-2,74,r);ctx.arcTo(w-2,74,2,74,r);ctx.arcTo(2,74,2,2,r);ctx.arcTo(2,2,w-2,2,r);ctx.fill();
+  ctx.font=f;ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(text,24,40);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,toneMapped:false}));const h=0.17*s;sp.scale.set(h*w/76,h,1);sp.position.set(x,y,z);sp.renderOrder=10;sp.userData.base=[h*w/76,h];labels.add(sp);return sp;}
+label('Estanterías',-1.3,3.05,-0.3);
+label('Armario',-0.95,3.4,1.15);
+label('Ventana · 1 m → techo',0.75,3.2,1.4);
+label('Puerta',1.38,2.35,0.95);
+label('Zona de cables',1.1,2.25,-0.97);
+const tagsMac=[label('Mac Studio · 4.429 €',-0.7,0.98,-1.0,0.9),label('2× Studio Display · 1.699 € c/u',-0.1,1.5,-1.15,0.9)];
+const tagsPc=[label('PC RTX 5080 · 2.999 €',0.42,0.56,-0.62,0.9),label('2× ProArt 4K · 429 € c/u',-0.1,1.5,-1.15,0.9)];
+tagsPc.forEach(t=>t.visible=false);
+label('3 m',0,0.08,-1.7,0.8);label('3 m',-1.75,0.08,0,0.8);label('5 m de alto',-1.55,4.6,-1.55,0.8);
+
+// ---------- views
+const views={persp:{p:[3.3,4.4,3.8],t:[-0.1,1.0,-0.6]},plan:{p:[0,9.2,0.01],t:[0,0,0]},silla:{p:[-0.1,1.22,0.0],t:[-0.1,1.05,-1.4]},ventana:{p:[-0.6,1.4,-0.9],t:[0.6,2.4,1.5]}};
+let anim=null;const btns=['persp','plan','silla','ventana'];
+btns.forEach(k=>document.getElementById('b-'+k).addEventListener('click',()=>{const v=views[k];anim={f:camera.position.clone(),to:new THREE.Vector3(...v.p),tf:controls.target.clone(),tt:new THREE.Vector3(...v.t),t:0};btns.forEach(b=>document.getElementById('b-'+b).classList.toggle('on',b===k));}));
+const lb=document.getElementById('b-lab');lb.addEventListener('click',()=>{labels.visible=!labels.visible;lb.classList.toggle('on',labels.visible);});
+const bm=document.getElementById('b-mac'),bp=document.getElementById('b-pc');
+let rig='mac';
+function setRig(pc){rig=pc?'pc':'mac';macG.visible=!pc;pcG.visible=pc;tagsMac.forEach(t=>t.visible=!pc);tagsPc.forEach(t=>t.visible=pc);monM.color.set(pc?0x1c1d20:0xc9ccd1);bm.classList.toggle('on',!pc);bp.classList.toggle('on',pc);renderBudget();hidePop();}
+bm.addEventListener('click',()=>setRig(false));bp.addEventListener('click',()=>setRig(true));
+controls.addEventListener('start',()=>{anim=null;});
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?62:50;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+const ITEMS={
+ mac:{name:'Mac Studio M5 Max',spec:'CPU de 18 núcleos · GPU de 40 núcleos · 64 GB · 1 TB SSD',price:4429,qty:1,shop:'LDLC',note:'El modelo base (GPU de 32 núcleos, 36 GB) cuesta 3.029 €, pero para renderizar conviene la GPU de 40 núcleos.'},
+ sd:{name:'Apple Studio Display 27″ 5K',spec:'5K Retina · cámara de 12 MP · Thunderbolt 5',price:1699,qty:2,shop:'Apple',note:'La versión XDR (mini‑LED, 120 Hz) cuesta desde 3.499 € cada una.'},
+ pc:{name:'PC PcCom Ultimate',spec:'Ryzen 9 9950X3D · RTX 5080 16 GB · 64 GB DDR5 · 2 TB SSD · Windows 11 Pro',price:2999,qty:1,shop:'PcComponentes',note:'Antes 3.769 €. Montado sale más barato que comprar las piezas sueltas.'},
+ pa:{name:'ASUS ProArt PA279CRV 27″ 4K',spec:'IPS · 99 % Adobe RGB y DCI‑P3 · calibrado de fábrica · 60 Hz',price:429,qty:2,shop:'PcComponentes',note:'Alternativa más fluida: Dell UltraSharp U2725QE (4K, 120 Hz) a 649 € cada uno.'}};
+const RIGS={mac:{title:'Opción Mac',items:['mac','sd']},pc:{title:'Opción PC con NVIDIA (recomendada)',items:['pc','pa']}};
+const eur=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' €';
+function renderBudget(){const r=RIGS[rig];let tot=0;
+  const rows=r.items.map(k=>{const it=ITEMS[k];const sub=it.price*it.qty;tot+=sub;return `<li data-k="${k}"><span>${it.qty>1?it.qty+'× ':''}${it.name}</span><b>${eur(sub)}</b></li>`;}).join('');
+  document.getElementById('budget').innerHTML=`<div class="bt">${r.title}</div><ul>${rows}</ul><div class="tot"><span>Total</span><b>${eur(tot)}</b></div>`;
+  document.querySelectorAll('#budget li').forEach(li=>li.addEventListener('click',()=>showItem(li.dataset.k)));}
+const pop=document.getElementById('pop');
+function showItem(k){if(k==='mon')k=rig==='mac'?'sd':'pa';const it=ITEMS[k];if(!it)return;
+  pop.querySelector('h2').textContent=it.name;pop.querySelector('.sp').textContent=it.spec;
+  pop.querySelector('.pr').textContent=it.qty>1?`${eur(it.price)} cada uno · ×${it.qty} = ${eur(it.price*it.qty)}`:eur(it.price);
+  pop.querySelector('.sh').textContent='Tienda: '+it.shop;pop.querySelector('.nt').textContent=it.note;pop.hidden=false;}
+function hidePop(){pop.hidden=true;}
+document.getElementById('pop-x').addEventListener('click',hidePop);
+// tap on objects
+const tag=(o,k)=>o.traverse(c=>c.userData.item=k);
+tag(macG,'mac');tag(pcG,'pc');mons.forEach(m=>tag(m,'mon'));
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+const shown=o=>{while(o){if(!o.visible)return false;o=o.parent;}return true;};
+renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d>8)return;
+  const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ptr,camera);
+  const hit=ray.intersectObjects(scene.children,true).find(h=>h.object.isMesh&&shown(h.object)&&h.object.material&&!(h.object.material.transparent&&h.object.material.opacity<0.3));
+  if(hit&&hit.object.userData.item)showItem(hit.object.userData.item);else hidePop();});
+renderBudget();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock=new THREE.Clock();const tmp=new THREE.Vector3();
+function loop(){const dt=clock.getDelta();
+  if(anim){anim.t=reduce?1:Math.min(1,anim.t+dt/0.9);const e=anim.t<.5?2*anim.t*anim.t:1-((-2*anim.t+2)**2)/2;camera.position.lerpVectors(anim.f,anim.to,e);controls.target.lerpVectors(anim.tf,anim.tt,e);if(anim.t>=1)anim=null;}
+  controls.update();
+  for(const sp of labels.children){const f=Math.min(1,Math.max(0.3,camera.position.distanceTo(sp.position)/4));sp.scale.set(sp.userData.base[0]*f,sp.userData.base[1]*f,1);}
+  for(const w of walls){tmp.copy(camera.position).sub(w.p);w.g.visible=tmp.dot(w.n)>0;}
+  renderer.render(scene,camera);requestAnimationFrame(loop);}
+document.getElementById('load').remove();
+loop();
+}
+</script>
+</body>
+</html>
