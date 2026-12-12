@@ -303,3 +303,5 @@ select:focus { border-color: var(--maiz); outline: none; }
 .gav.grada img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
 .gav.grada i { position: absolute; right: -6px; bottom: -4px; font-style: normal; font-size: 15px; }
 .art.xs.inline { display: inline-grid; width: 26px; vertical-align: middle; border-radius: 8px; }
+
+.who-lbl { margin: 10px 0 0; font-size: .75rem; font-weight: 800; color: var(--rosa); text-transform: uppercase; letter-spacing: 1px; }

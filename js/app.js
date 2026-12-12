@@ -291,7 +291,7 @@ function roundCard(r, total) {
   let body = '';
   if (r.kind === 'opciones') {
     body = `<div class="opts">${r.options.map(o => `<button class="opt" data-act="ans-opt" data-round="${r.id}" data-val="${esc(o.e + ' ' + o.t)}"><span>${o.e}</span>${esc(o.t)}</button>`).join('')}</div>
-      <p class="small muted">Tu disfraz llevará esta respuesta colgada. Todos la verán.</p>`;
+      <p class="small muted">Solo la verá quien te regala (y la grada). Nadie más.</p>`;
   } else if (r.kind === 'puntos') {
     const d = S.draft[r.id] ||= Object.fromEntries(r.options.map(o => [o.t, 5]));
     body = `<div class="sliders">${r.options.map(o => `<label><span>${o.e} ${esc(o.t)}</span>
@@ -318,7 +318,7 @@ function roundCard(r, total) {
       : `<label class="btn wide">📸 Hacer foto<input type="file" accept="image/*" capture="environment" data-act="photo" data-round="${r.id}" hidden></label>
          <p class="small muted">⚠️ Que no salgas tú, ni tus manos, ni nada que te delate.</p>`;
   }
-  return head + body + `<p class="small muted">${r.count} de 12 ya han contestado. Cuando contestes, verás sus respuestas.</p></div>`;
+  return head + body + `<p class="small muted">${r.count} de 12 ya han contestado. Cuando contestes, verás la respuesta de tu personaje 🎁.</p></div>`;
 }
 
 // Respuesta en el muro
@@ -338,12 +338,21 @@ function muro() {
   const { rounds, me } = S.st;
   const strip = `<div class="strip">${DISFRACES.map(d => `<button class="mini" data-act="ficha" data-id="${d.id}">
     ${art(d.id, 'sm')}${d.id === me.target ? '<i>🎁</i>' : d.id === me.disguise ? '<i>tú</i>' : ''}</button>`).join('')}</div>
-    <p class="small muted center">Toca un disfraz para ver su ficha con todas sus pistas. 🎁 = tu personaje.</p>` + bulosCard();
+    <p class="small muted center">Solo ves las pistas de tu personaje 🎁 y las tuyas. Las de los demás son secretas.</p>` + bulosCard();
   if (!rounds.length) return strip + `<div class="card center"><p>Todavía no hay pistas. La primera ronda llega el <b>${esc(fmtWhen(S.st.next_round?.opens_at || '2026-12-11T20:00:00Z'))}</b>.</p></div>`;
   return strip + [...rounds].reverse().map(r => `<div class="card"><p class="eyebrow">Ronda ${r.id} · ${esc(fmtDay(r.opens_at))}</p><h3 class="q">${esc(r.prompt)}</h3>
-    ${r.answers ? (r.answers.length ? r.answers.map(a => answerHTML(r, a)).join('') : '<p class="muted">Nadie ha contestado todavía.</p>')
-      : `<p class="locked">🔒 Contesta tú primero para ver las respuestas (${r.count}/12 ya lo han hecho).</p><button class="btn sm" data-tab="hoy">Contestar</button>`}
+    ${r.answers ? roundMine(r)
+      : `<p class="locked">🔒 Contesta tú primero para ver la respuesta de tu personaje (${r.count}/12 ya lo han hecho).</p><button class="btn sm" data-tab="hoy">Contestar</button>`}
   </div>`).join('');
+}
+
+// Respuestas visibles de una ronda: la de tu personaje y la tuya
+function roundMine(r) {
+  const { me } = S.st;
+  const t = r.answers.find(a => a.disguise === me.target);
+  const mine = r.answers.find(a => a.disguise === me.disguise);
+  return `<p class="who-lbl">🎁 Tu personaje</p>${t ? answerHTML(r, t) : '<p class="muted small">Todavía no ha contestado.</p>'}
+    ${mine ? `<p class="who-lbl">🎭 Tú</p>${answerHTML(r, mine)}` : ''}`;
 }
 
 function fichaHTML(id) {
@@ -353,7 +362,8 @@ function fichaHTML(id) {
   return `<div class="ficha">${art(id, 'lg')}<h2>${esc(d.name)}</h2><p class="muted">${esc(d.line)}</p>
     ${id === me.target ? '<p class="tag">🎁 Es tu personaje</p>' : id === me.disguise ? '<p class="tag">🎭 Eres tú</p>' : ''}
     ${bulosOf(id).map(b => `<p class="bulo">📢 Un observador dice sobre este disfraz: «${esc(b.content)}»<br><small class="muted">No lo ha escrito el disfraz. Puede ser verdad o mentira.</small></p>`).join('')}
-    ${items.length ? items.map(({ r, a, locked }) => `<div class="fitem"><small>Ronda ${r.id} · ${esc(r.title)}</small>
+    ${id !== me.target && id !== me.disguise && !S.st.final ? '<p class="locked small">🔒 Solo puedes ver las pistas de tu personaje 🎁. Las de este disfraz son secretas.</p>'
+      : items.length ? items.map(({ r, a, locked }) => `<div class="fitem"><small>Ronda ${r.id} · ${esc(r.title)}</small>
       ${locked ? '<p class="locked small">🔒 Contesta esta ronda para verla</p>' : answerHTML(r, a, { withArt: false })}</div>`).join('')
       : '<p class="muted">Sin pistas todavía.</p>'}</div>`;
 }
@@ -631,7 +641,7 @@ async function sendAnswer(round, content, onDone) {
       await api.answer(round, content);
       delete S.draft[round];
       onDone?.();
-      toast('✅ Enviado. Ya puedes ver las respuestas de los demás.');
+      toast('✅ Enviado. Ya puedes ver la respuesta de tu personaje.');
       await load({ quiet: true });
     } catch (e) { toast(e.message, 'err'); }
   });
